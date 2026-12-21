@@ -1761,3 +1761,5 @@ Stories.addText=function(){ const t=prompt('Text likho'); if(t) document.getElem
 Stories.filter=function(f){ const m=document.querySelector('#storyComposerMedia img,#storyComposerMedia video'); if(m) m.style.filter=f; };
 // Spotify embed (official player)
 window.SpotifyEmbed=function(trackId){ return `<iframe src="https://open.spotify.com/embed/track/${trackId}" width="100%" height="80" frameborder="0" allow="encrypted-media" loading="lazy"></iframe>`; };
+// Smooth: lazy images
+new MutationObserver(()=>{document.querySelectorAll('img:not([loading])').forEach(i=>i.loading='lazy');}).observe(document.body,{childList:true,subtree:true});
