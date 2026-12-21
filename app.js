@@ -263,7 +263,15 @@ const Stories = { list:[], idx:0,
     this.playMusic(s);
     const liked = me() && DB.storyLikes.some(l=>l.story_id===s.id && l.user_id===me().id);
     const count = DB.storyLikes.filter(l=>l.story_id===s.id).length;
-    $('storyLikeBtn').textContent = (liked?'❤️ Liked':'🤍 Like') + (count?` (${count})`:''); },
+    $('storyLikeBtn').textContent = (liked?'❤️ Liked':'🤍 Like') + (count?` (${count})`:'');
+    const db=$('storyDeleteBtn'); if(db) db.classList.toggle('hidden', !(me()&&s.user_id===me().id)); },
+  async deleteMine(){ const s=this.list[this.idx]; if(!s||!me()||s.user_id!==me().id) return;
+    if(!confirm('Ye story delete kar du?')) return;
+    DB.stories=DB.stories.filter(x=>x.id!==s.id);
+    if(sb) try{ await sb.from('stories').delete().eq('id',s.id); }catch(e){}
+    save(); this.list=this.list.filter(x=>x.id!==s.id); this.render();
+    toast('Story delete ho gayi.');
+    this.list.length ? this.show() : this.close(); },
   async like(){ const s=this.list[this.idx]; if(!s||!me()) return;
     const i=DB.storyLikes.findIndex(l=>l.story_id===s.id && l.user_id===me().id);
     if(i>=0){ DB.storyLikes.splice(i,1); if(sb) sb.from('story_likes').delete().eq('story_id',s.id).eq('user_id',me().id).then(()=>{}); }
