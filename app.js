@@ -754,7 +754,7 @@ const Chat = { activeId:null,
           +(m.view_limit>0?`<small>👁️ View ${m.view_limit===1?'once':'twice'}${mine?'':' — khulne par count hoga'}</small>`:'');
         if(!mine&&m.view_limit>0&&myViews<m.view_limit){ m.seen_by=[...seen,me().id]; save(); } }
       if(m.body) inner+=`<div>${esc(m.body)}</div>`;
-      return `<div class="msg ${mine?'me':''}" onclick="this.classList.toggle('show-actions')">${mine?'':`<small>@${esc(u?u.username:'')}</small>`}${inner}
+      return `<div class="msg ${mine?'me':''}" oncontextmenu="event.preventDefault();this.classList.add('show-actions')" ontouchstart="this._t=setTimeout(()=>this.classList.add('show-actions'),500)" ontouchend="clearTimeout(this._t)" onclick="this.classList.toggle('show-actions')">${mine?'':`<small>@${esc(u?u.username:'')}</small>`}${inner}
         ${m.reaction?`<div>${esc(m.reaction)}</div>`:''}
         <div class="msg-actions">
           <button onclick="Chat.reactMsg('${m.id}')">❤️ React</button>
