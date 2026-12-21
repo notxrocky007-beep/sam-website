@@ -479,3 +479,6 @@ body{font-family:Inter,Roboto,system-ui,sans-serif}
 .note-bubble-ed{margin-top:60px}
 .note-foot{margin-top:60px}
 body:has(#chatThread:not(.hidden)) .topbar{display:none}
+body:has(#view-chat:not(.hidden)) .topbar{display:none}
+.chat-search{width:100%;background:#26292e;border:0;border-radius:99px;padding:14px 18px;color:#fff;margin:10px 0}
+.msg-top{font-size:22px}
