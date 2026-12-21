@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-<script src="config.js?v=25"></script>
+<script src="config.js?v=26"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -182,6 +182,13 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <div class="quick-help" id="musicChips"></div>
       <div id="musicStatus" class="muted small"></div>
       <div id="musicList"></div>
+      <div id="miniPlayer" class="mini-player hidden">
+        <strong id="miniTitle"></strong>
+        <span><button class="icon-btn" onclick="Music.prev()">⏮</button>
+        <button class="icon-btn" onclick="Music.togglePlay()" id="miniPlay">⏸</button>
+        <button class="icon-btn" onclick="Music.next()">⏭</button>
+        <button class="icon-btn" onclick="Music.shuffle()">🔀</button></span>
+      </div>
       <audio id="musicPlayer" controls preload="none" class="music-player hidden"></audio>
       <p class="muted small">Sources: Jamendo (CC tracks) • Openverse — Made with Openverse • Internet Archive (CC items) •
         Pixabay Music aur Free Music Archive ke tracks owner download karke host karta hai (unka audio API nahi hai).</p>
@@ -436,7 +443,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=25"></script>
-<script src="app.js?v=25"></script>
+<script src="tools.js?v=26"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>

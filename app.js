@@ -1292,10 +1292,20 @@ const Music = {
       <button class="song-save" onclick="event.stopPropagation();Music.toggleSave(${i})" aria-label="Save">${this.isSaved(t)?'🔖':'♡'}</button>
       </div>`).join('');
   },
-  preview(i){ const t=this.tracks[i]; if(!t) return;
+  nowPlaying:-1,
+  preview(i){ const t=this.tracks[i]; if(!t) return; this.nowPlaying=i;
     const p=$('musicPlayer'); p.src=t.audio_url; p.classList.remove('hidden');
+    p.onended=()=>this.next();
     p.play().catch(()=>toast('Preview play nahi hua — network ya format dikkat hai.'));
+    const mp=$('miniPlayer'); if(mp){ mp.classList.remove('hidden');
+      $('miniTitle').textContent='🎵 '+t.title+' — '+t.artist; $('miniPlay').textContent='⏸'; }
     toast('▶ '+t.title+' — '+t.artist); },
+  togglePlay(){ const p=$('musicPlayer'); if(!p||!p.src) return;
+    if(p.paused){ p.play(); $('miniPlay').textContent='⏸'; }
+    else { p.pause(); $('miniPlay').textContent='▶'; } },
+  next(){ if(this.tracks.length) this.preview((this.nowPlaying+1)%this.tracks.length); },
+  prev(){ if(this.tracks.length) this.preview((this.nowPlaying-1+this.tracks.length)%this.tracks.length); },
+  shuffle(){ if(this.tracks.length) this.preview(Math.floor(Math.random()*this.tracks.length)); },
   toggleSave(i){ const t=this.tracks[i]; if(!t||!me()) return toast('Pehle login karo.');
     const idx=DB.savedAudio.findIndex(s=>s.track.id===t.id && s.user_id===me().id);
     if(idx>=0){ DB.savedAudio.splice(idx,1); toast('Saved se hataya.'); }
