@@ -333,3 +333,9 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 .thread-head{border-bottom:none;background:#000}
 #view-chat .composer{background:#262626;border:none}
 #view-chat .composer input{color:#fff}
+.song-search{width:100%;background:#262626;border:none;border-radius:12px;padding:.85rem 1rem;color:#fff;margin-bottom:.8rem}
+.song-tabs{gap:.5rem;overflow-x:auto;flex-wrap:nowrap}
+.song-tabs .tab{border-radius:12px;background:#262626;color:#fff;border:none;padding:.55rem 1rem;white-space:nowrap}
+.song-tabs .tab.active{background:#fff;color:#000}
+.song-actions{display:none}
+.song-row:hover .song-actions,.song-row:active .song-actions{display:flex}

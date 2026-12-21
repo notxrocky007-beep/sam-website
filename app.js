@@ -1160,8 +1160,7 @@ const More={ render(){ $('moreBox').innerHTML=[
    NC (non-commercial) aur ND (no-derivatives) tracks har source par filter hote hain. */
 const Music = {
   source:'all', tracks:[], loading:false, query:'',
-  sources:[['all','Sab'],['jamendo','Jamendo'],['openverse','Openverse'],
-    ['archive','Archive'],['pixabay','Pixabay'],['fma','Free Music Archive'],['saved','Saved']],
+  sources:[['all','For you'],['jamendo','Trending'],['saved','Saved'],['archive','Original audio']],
   chips:['happy','travel','lofi','workout','romantic','motivational','party','calm'],
   licenseOk(url){ const u=String(url||'').toLowerCase();
     return /creativecommons\.org\/(licenses\/(by|by-sa)\/|publicdomain\/)/.test(u); },

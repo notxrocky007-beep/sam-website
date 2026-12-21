@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-<script src="config.js?v=28"></script>
+<script src="config.js?v=29"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -169,16 +169,10 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
     <!-- MUSIC HUB -->
     <section id="view-music" class="view hidden">
-      <h2 class="section-title">🎵 Music Hub</h2>
-      <p class="muted small">Sirf licensed / Creative Commons gaane — copyright wala gaana yahan nahi milega.
-        Har track par license aur artist credit dikhega, reel caption me credit zaroor rakho.</p>
-      <div class="tabs" id="musicSourceTabs"></div>
-      <div class="composer">
-        <input type="search" id="musicSearch" placeholder="Gaana / mood search karo, e.g. happy, travel, lofi…"
-          onkeydown="if(event.key==='Enter')Music.search()">
-        <button class="btn btn-gold btn-small" onclick="Music.search()">Search</button>
-      </div>
-      <div class="quick-help" id="musicChips"></div>
+      <input type="search" id="musicSearch" class="song-search" placeholder="🔍 Search..."
+        onkeydown="if(event.key==='Enter')Music.search()">
+      <div class="tabs song-tabs" id="musicSourceTabs"></div>
+      <div class="quick-help hidden" id="musicChips"></div>
       <div id="musicStatus" class="muted small"></div>
       <div id="musicList"></div>
       <div id="miniPlayer" class="mini-player hidden">
@@ -442,7 +436,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=28"></script>
-<script src="app.js?v=28"></script>
+<script src="tools.js?v=29"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>
