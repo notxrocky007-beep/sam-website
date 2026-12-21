@@ -716,7 +716,7 @@ const Chat = { activeId:null,
       return `<div class="request-card"><strong>📩 Message request</strong>
         <p class="muted small">@${esc(u?u.username:'')} tumhe message karna chahta hai (tumne follow nahi kiya).</p>
         <p>"${esc(r.preview||'')}"</p>
-        <button class="btn btn-gold btn-small" onclick="Chat.acceptRequest('${r.id}')">Accept</button>
+        <button class="btn btn-gold btn-small" onclick="Chat.acceptRequest('${r.id}')">Accept</button><button class="btn btn-ghost btn-small" onclick="Chat.declineRequest('${r.id}')">Block</button>
         <button class="btn btn-ghost btn-small" onclick="Chat.declineRequest('${r.id}')">Decline</button></div>`; }).join('');
     const convs=this.myConvs();
     const q=($('chatSearch')?.value||'').toLowerCase();
