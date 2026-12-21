@@ -324,3 +324,12 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 .msg:hover .msg-actions,.msg:active .msg-actions{opacity:1}
 .cam-btn{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
 #view-chat .composer{border-radius:999px;padding:.35rem .6rem}
+/* DM exact */
+#smartReplies,#emojiRow{display:none}
+.chat-thread{background:#000}
+.msg{background:#262626;color:#fff;font-size:.98rem}
+.msg.me{background:#7c3aed}
+.msg small{color:rgba(255,255,255,.6)}
+.thread-head{border-bottom:none;background:#000}
+#view-chat .composer{background:#262626;border:none}
+#view-chat .composer input{color:#fff}
