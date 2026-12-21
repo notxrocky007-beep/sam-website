@@ -185,6 +185,23 @@ const App = {
       if(data){ let u=userById(data.id);
         if(!u){ u={...data}; delete u.skills; DB.users.push(u); } else Object.assign(u,data);
         DB.session=data.id; save(); }
+      const [pr,fo,cm]=await Promise.all([
+        sb.from('profiles').select('*').limit(100),
+        sb.from('follows').select('*'),
+        sb.from('conversation_members').select('*').eq('user_id',authUser.id)]);
+      (pr.data||[]).forEach(p=>{ if(!DB.users.find(u=>u.id===p.id)) DB.users.push(p); });
+      if(fo.data) DB.follows=fo.data;
+      const convIds=(cm.data||[]).map(x=>x.conversation_id);
+      if(convIds.length){
+        const [cv,allm,ms]=await Promise.all([
+          sb.from('conversations').select('*').in('id',convIds),
+          sb.from('conversation_members').select('*').in('conversation_id',convIds),
+          sb.from('messages').select('*').in('conversation_id',convIds).order('created_at')]);
+        DB.conversations=(cv.data||[]).map(c=>({...c,
+          member_ids:(allm.data||[]).filter(x=>x.conversation_id===c.id).map(x=>x.user_id)}));
+        DB.messages=(ms.data||[]).map(m=>({...m,created_at:new Date(m.created_at).getTime()}));
+      }
+      save(); if(me()){ Stories.render(); Feed.render(); Chat.renderList(); }
     }catch(e){ console.warn(e); } }
 };
 
@@ -646,10 +663,18 @@ const Chat = { activeId:null,
       save(); toast('Tumne follow nahi kiya hai — message request me gaya. Accept hone par pahunchega.');
       notify(other,'@'+me().username+' ne message request bheji 📩'); return; }
     const msg={id:uid(),conversation_id:conv.id,sender_id:me().id,seen_by:[],created_at:Date.now(),...payload};
-    DB.messages.push(msg); save();
-    if(sb) sb.from('messages').insert({conversation_id:conv.id,sender_id:me().id,
-      body:payload.body||null,media_url:payload.media_url||null,
-      media_type:payload.media_type||null,view_limit:payload.view_limit||0}).then(()=>{});
+    DB.messages.push(msg); save(); this.renderThread();
+    if(sb){ try{
+      if(!/^[0-9a-f-]{36}$/i.test(conv.id)){
+        const {data:nc}=await sb.from('conversations').insert({is_group:!!conv.is_group,name:conv.name||''}).select().single();
+        if(nc){ const old=conv.id; conv.id=nc.id; this.activeId=nc.id;
+          DB.messages.forEach(m=>{ if(m.conversation_id===old) m.conversation_id=nc.id; });
+          await sb.from('conversation_members').insert(conv.member_ids.map(id=>({conversation_id:nc.id,user_id:id})));
+          save(); } }
+      await sb.from('messages').insert({conversation_id:conv.id,sender_id:me().id,
+        body:payload.body||null,media_url:payload.media_url||null,
+        media_type:payload.media_type||null,view_limit:payload.view_limit||0});
+    }catch(e){ toast('Message server par nahi gaya, dobara try karo.'); } }
     conv.member_ids.filter(id=>id!==me().id).forEach(id=>
       notify(id,'@'+me().username+' ka naya message 💬'));
     this.renderThread(); },
