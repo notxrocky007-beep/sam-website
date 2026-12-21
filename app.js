@@ -228,7 +228,7 @@ const Stories = { list:[], idx:0,
   render(){ const row=$('storiesRow'); const m=me();
     const active = DB.stories.filter(s=>Date.now()-s.created_at < 24*3600*1000);
     let html = `<button class="story story-add" onclick="document.getElementById('storyFile').click()">
-      <div class="story-ring"><div class="avatar-fallback">+</div></div><span>Add story</span></button>`;
+      <div class="story-ring">${m&&m.avatar?`<img src="${esc(m.avatar)}" alt="">`:'<div class="avatar-fallback">+</div>'}</div><span>Your story</span></button>`;
     const byUser={}; active.forEach(s=>{(byUser[s.user_id]=byUser[s.user_id]||[]).push(s);});
     Object.keys(byUser).forEach(uidx=>{ const u=userById(uidx); if(!u) return;
       html += `<button class="story" onclick="Stories.open('${uidx}')">
