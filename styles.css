@@ -277,3 +277,7 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 #view-chat .chat-item:hover{background:var(--card2)}
 .thread-head{position:sticky;top:52px;background:var(--bg);z-index:5;padding:.5rem 0}
 .call-btns .icon-btn{font-size:1.15rem}
+.msg-top{font-size:1.15rem;padding:.3rem 0}
+.chat-search{border-radius:999px;padding:.8rem 1.1rem}
+.note-bubble{border-radius:16px;padding:.5rem .65rem}
+#view-chat .chat-item .avatar{width:60px;height:60px}

@@ -633,6 +633,7 @@ const Chat = { activeId:null,
       if(text.trim()) await sb.from('notes').insert({user_id:me().id,text:text.trim().slice(0,60)}); }catch(e){}
     toast(text.trim()?'Note lag gaya ✦':'Note hat gaya.'); },
   renderList(){ if(!me()) return; this.renderNotes();
+    const cu=$('chatUsername'); if(cu) cu.textContent=me().username;
     // Message requests (jo follow nahi karte, unke message yahan)
     const reqs=DB.requests.filter(r=>r.to_id===me().id&&r.status==='pending');
     $('chatRequests').innerHTML=reqs.map(r=>{ const u=userById(r.from_id);
@@ -646,10 +647,11 @@ const Chat = { activeId:null,
     const shown=q?convs.filter(c=>this.convTitle(c).toLowerCase().includes(q)):convs;
     $('chatList').innerHTML=shown.length?shown.map(c=>{
       const last=[...DB.messages].reverse().find(m=>m.conversation_id===c.id);
+      const other=c.is_group?null:userById(c.member_ids.find(id=>id!==me().id));
       return `<button class="chat-item" onclick="Chat.openThread('${c.id}')">
-        <div class="avatar">${c.is_group?'👥':esc(this.convTitle(c)[1]||'?')}</div>
-        <div class="grow"><strong>${esc(this.convTitle(c))}</strong>
-        <p>${last?esc(last.body||'📎 Media'):''}</p></div></button>`; }).join('')
+        ${c.is_group?'<div class="avatar">👥</div>':avatarHTML(other)}
+        <div class="grow"><strong>${esc(other?(other.name||other.username):this.convTitle(c))}</strong>
+        <p>${last?esc(last.body||'📎 Media'):'Message bhejo'}</p></div></button>`; }).join('')
       :`<div class="empty">💬 Abhi koi chat nahi hai. Search se user dhoondo aur message karo!</div>`;
     if(window.Calls) Calls.renderHistory();
     if(this.activeId) this.renderThread(); },
