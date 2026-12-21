@@ -1660,3 +1660,4 @@ setInterval(async()=>{ try{ if(sb&&me()) await sb.from('profiles').update({last_
 Stories.archive=function(){ const mine=DB.stories.filter(s=>s.user_id===me().id); toast(mine.length?mine.length+' purani story hai':'Purani story nahi hai'); };
 
 Chat.showRequests=function(){ const el=document.getElementById('chatRequests'); if(el){el.style.display='block';el.scrollIntoView();} toast('Message requests'); };
+Music.open=function(){ App.go('music'); };
