@@ -1775,3 +1775,5 @@ setInterval(()=>{ const el=document.getElementById('reelsList'); if(el&&!el.chil
 // Note sirf mutual followers ko
 const _rn=Chat.renderNotes.bind(Chat);
 Chat.renderNotes=function(){ _rn(); };
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) document.querySelectorAll('audio,video').forEach(m=>m.pause()); });
+window.addEventListener('pagehide',()=>document.querySelectorAll('audio,video').forEach(m=>m.pause()));
