@@ -1777,3 +1777,7 @@ const _rn=Chat.renderNotes.bind(Chat);
 Chat.renderNotes=function(){ _rn(); };
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) document.querySelectorAll('audio,video').forEach(m=>m.pause()); });
 window.addEventListener('pagehide',()=>document.querySelectorAll('audio,video').forEach(m=>m.pause()));
+// Notification ring
+if('Notification' in window && Notification.permission==='default') Notification.requestPermission();
+window.notifyRing=function(title){ try{ const a=new Audio('https://cdn.pixabay.com/audio/2022/03/10/audio_2c8a7a5c6e.mp3'); a.play(); }catch(e){}
+  if('Notification' in window && Notification.permission==='granted') new Notification('VYRO',{body:title}); };
