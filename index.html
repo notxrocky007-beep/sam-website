@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js" defer></script>
-<script src="config.js?v=145"></script>
+<script src="config.js?v=146"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -83,12 +83,10 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 <!-- ============ APP SHELL ============ -->
 <div id="appView" class="app hidden">
   <header class="topbar">
-    <button class="brand" onclick="App.go('home')"><span class="logo-mark sm">V</span> VYRO</button>
+    <button class="icon-btn" onclick="App.go('create')" aria-label="Create">＋</button>
+    <button class="brand" onclick="App.go('home')">VYRO</button>
     <div class="top-actions">
-      <button class="icon-btn" onclick="Theme.toggle()" aria-label="Dark/Light mode">◐</button>
-      <button class="icon-btn" onclick="App.go('lyra')" aria-label="Lyra AI">✦</button>
       <button class="icon-btn" onclick="App.go('notifications')" aria-label="Notifications">♡<span id="notifBadge" class="badge hidden">0</span></button>
-      <button class="icon-btn msg-corner" onclick="App.go('chat')" aria-label="Messages">➤</button>
     </div>
   </header>
 
@@ -98,9 +96,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <div class="stories-row" id="storiesRow"></div>
       <input type="file" id="storyFile" accept="image/*,video/*" class="hidden">
       <div id="homeStats" class="home-stats" style="display:none"></div>
-      <button class="primary-btn" onclick="App.go('create')">＋ Add video</button>
       <div id="suggestedBox"></div>
-      <h2 class="section-title">Feed</h2>
       <div id="feedList" class="feed"></div>
     </section>
 
@@ -473,7 +469,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=145"></script>
-<script src="app.js?v=145"></script>
+<script src="tools.js?v=146"></script>
+<script src="app.js?v=146"></script>
 </body>
 </html>
