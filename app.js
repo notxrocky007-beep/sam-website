@@ -424,7 +424,8 @@ const Reels = { soundOn:false, observer:null,
     if('IntersectionObserver' in window){
       this.observer=new IntersectionObserver(entries=>{
         entries.forEach(en=>{ const v=en.target;
-          if(en.intersectionRatio>=0.6){ v.muted=!Reels.soundOn; v.play().catch(()=>{}); }
+          if(en.intersectionRatio>=0.6){ document.querySelectorAll('.reel video').forEach(x=>{ if(x!==v) x.pause(); });
+            v.muted=!Reels.soundOn; v.play().catch(()=>{}); }
           else v.pause(); });
       },{root:el,threshold:[0,0.6,1]});
       el.querySelectorAll('.reel video').forEach(v=>this.observer.observe(v));
