@@ -406,3 +406,7 @@ img{loading:lazy}
 .msg{border-radius:22px;padding:9px 14px;width:fit-content;max-width:72%;margin:2px 12px;background:#26292e;color:#fff}
 .msg.me{background:linear-gradient(135deg,#7c3aed,#a855f7);margin-left:auto}
 .thread-messages{display:flex;flex-direction:column}
+.thread-messages{justify-content:flex-start}
+.msg{flex:0 0 auto;height:fit-content;min-height:0;align-self:flex-start}
+.msg.me{align-self:flex-end}
+.msg small{margin-top:2px}
