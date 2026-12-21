@@ -1783,3 +1783,4 @@ window.notifyRing=function(title){ try{ const a=new Audio('https://cdn.pixabay.c
   if('Notification' in window && Notification.permission==='granted') new Notification('VYRO',{body:title}); };
 document.addEventListener('click',e=>{ if(e.target.closest('#threadTitle,#threadAvatar')){ const c=DB.conversations.find(x=>x.id===Chat.activeId); if(c&&!c.is_group){ const other=c.member_ids.find(id=>id!==me().id); if(other) Profile.open(other); } } });
 Chat.setNote=function(){ App.go('music'); toast('Song chuno, note par lagega'); };
+Chat.setNote=function(){ const text=prompt('Note likho:',''); if(text===null) return; window._noteText=text; App.go('music'); toast('Song chuno'); };
