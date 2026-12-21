@@ -490,29 +490,33 @@ const Profile = {
     const m=me(); const isMe=m&&m.id===u.id; const owner=isOwnerUser(u);
     const myVideos=DB.videos.filter(v=>v.user_id===u.id);
     const following=m&&isFollowing(m.id,u.id);
-    box.innerHTML=`<div class="cover" ${u.cover?`style="background-image:url(${esc(u.cover)});background-size:cover"`:''}></div><div class="profile-head">
-      ${avatarHTML(u,'big')}
-      <h2 style="margin-top:.6rem">${esc(u.name||u.username)}${badges(u)}</h2>
-      <p class="muted">@${esc(u.username)}${u.banned?' • 🚫 Banned':''}</p>
-      ${owner?`<p class="bio-link"><a href="${INSTAGRAM_URL}" target="_blank" rel="noopener">${INSTAGRAM_URL}</a></p>`
-              :`<p style="margin:.6rem auto;max-width:420px">${esc(u.bio||'Bio abhi khaali hai.')}</p>
-      ${(u.links||[]).map(l=>`<p><a href="${esc(l)}" target="_blank" rel="noopener">${esc(l)}</a></p>`).join('')}`}
-      <p class="muted small">${u.is_private?'🔒 Private account':'🌐 Public account'}</p>
-      <div class="stats">
-        <div><b>${myVideos.length}</b><span>Videos</span></div>
-        <div><b>${followerIds(u.id).length}</b><span>Followers</span></div>
-        <div><b>${followingIds(u.id).length}</b><span>Following</span></div>
+    box.innerHTML=`<div class="insta-profile">
+      <div class="insta-top"><strong>@${esc(u.username)}${badges(u)}</strong>
+        <span>${isMe?`<button class="icon-btn" onclick="App.go('settings')" aria-label="Settings">☰</button>`:''}</span></div>
+      <div class="insta-head">
+        <label class="insta-dp">${avatarHTML(u,'big')}
+          ${isMe?`<input type="file" accept="image/*" class="hidden" onchange="Profile.changeDP(this.files[0])"><span class="dp-plus">+</span>`:''}</label>
+        <div class="insta-stats">
+          <div><b>${myVideos.length}</b><span>posts</span></div>
+          <button onclick="FollowList.showFor('${u.id}','followers')"><b>${followerIds(u.id).length}</b><span>followers</span></button>
+          <button onclick="FollowList.showFor('${u.id}','following')"><b>${followingIds(u.id).length}</b><span>following</span></button>
+        </div>
       </div>
-      <div class="profile-actions">
-        ${isMe?`<label class="btn btn-gold btn-small">DP badlo<input type="file" accept="image/*" class="hidden" onchange="Profile.changeDP(this.files[0])"></label>
-                <button class="btn btn-ghost btn-small" onclick="Profile.editBio()">Bio edit</button>
-                <label class="btn btn-ghost btn-small">Cover<input type="file" accept="image/*" class="hidden" onchange="Profile.changeCover(this.files[0])"></label>
-                <button class="btn btn-ghost btn-small" onclick="Profile.togglePrivate()">${u.is_private?'Public karo':'Private karo'}</button>
-                <button class="btn btn-ghost btn-small" onclick="App.go('dashboard')">📊 Dashboard</button>`
-              :`<button class="btn ${following?'btn-ghost':'btn-gold'} btn-small" onclick="Follow.toggle('${u.id}')">${following?'Following ✓':'Follow karo'}</button>
-                <button class="btn btn-ghost btn-small" onclick="Chat.startWith('${u.id}')">💬 Message</button>`}
-        <button class="btn btn-ghost btn-small" onclick="Profile.share('${u.id}')">↗ Share</button>
-        <button class="btn btn-ghost btn-small" onclick="Profile.showQR('${u.id}')">▦ QR Code</button>
+      <div class="insta-bio"><strong>${esc(u.name||u.username)}</strong>${u.banned?' • 🚫 Banned':''}
+      ${owner?`<br><a href="${INSTAGRAM_URL}" target="_blank" rel="noopener">${INSTAGRAM_URL}</a>`
+              :`<br>${esc(u.bio||'')}${(u.links||[]).map(l=>`<br><a href="${esc(l)}" target="_blank" rel="noopener">${esc(l)}</a>`).join('')}`}
+      </div>
+      <div class="insta-actions">
+        ${isMe?`<button class="btn btn-ghost btn-small" onclick="Profile.editBio()">Edit profile</button>
+                <button class="btn btn-ghost btn-small" onclick="Profile.share('${u.id}')">Share profile</button>`
+              :`<button class="btn ${following?'btn-ghost':'btn-gold'} btn-small" onclick="Follow.toggle('${u.id}')">${following?'Following':'Follow'}</button>
+                <button class="btn btn-ghost btn-small" onclick="Chat.startWith('${u.id}')">Message</button>`}
+      </div>
+      <div class="insta-highlights">
+        <button class="story" onclick="document.getElementById('storyFile').click()"><div class="story-ring"><div class="avatar-fallback">+</div></div><span>New</span></button>
+        <button class="story" onclick="Profile.showQR('${u.id}')"><div class="story-ring"><div class="avatar-fallback">▦</div></div><span>QR</span></button>
+        ${isMe?`<button class="story" onclick="App.go('dashboard')"><div class="story-ring"><div class="avatar-fallback">📊</div></div><span>Dashboard</span></button>
+        <button class="story" onclick="Profile.togglePrivate()"><div class="story-ring"><div class="avatar-fallback">${u.is_private?'🔒':'🌐'}</div></div><span>${u.is_private?'Private':'Public'}</span></button>`:''}
       </div></div>
       <div class="tabs" style="margin-top:1rem">${['Posts','Reels','Tagged','Saved','Pinned','Highlights'].map((t,i)=>
         `<button class="tab ${Profile.tab===t?'active':''}" onclick="Profile.setTab('${t}')">${t}</button>`).join('')}</div>
@@ -574,8 +578,9 @@ const Follow = { async toggle(userId){ if(!me()) return toast('Pehle login karo.
       notify(userId,'@'+me().username+' ne tumhe follow kiya 🎉'); }
     save(); Profile.render(userId); Search.run($('searchInput').value||''); } };
 
-const FollowList = { show(kind){ const m=me(); if(!m) return;
-    const ids = kind==='followers' ? followerIds(m.id) : followingIds(m.id);
+const FollowList = { show(kind){ this.showFor(me()&&me().id,kind); },
+  showFor(userId,kind){ if(!userId) return;
+    const ids = kind==='followers' ? followerIds(userId) : followingIds(userId);
     $('followListTitle').textContent = kind==='followers' ? 'Followers' : 'Following';
     $('followListBody').innerHTML = ids.length ? ids.map(id=>{ const u=userById(id);
       return u?`<div class="user-row">${avatarHTML(u)}<div class="grow"><strong>@${esc(u.username)}</strong>${badges(u)}<br>
