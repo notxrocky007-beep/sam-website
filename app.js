@@ -33,6 +33,7 @@ function seed(){
 let DB;
 try { DB = JSON.parse(localStorage.getItem(LS_KEY) || localStorage.getItem('sam_social_studio_v1')) || seed(); } catch(e){ DB = seed(); } // purana local data preserve
 if (!DB.users.find(u=>u.username===OWNER_USERNAME)) DB.users.unshift(seed().users[0]);
+DB.users=DB.users.filter((u,i,a)=>a.findIndex(x=>x.username.toLowerCase()===u.username.toLowerCase())===i);
 if(!Array.isArray(DB.savedAudio)) DB.savedAudio=[];
 if(!Array.isArray(DB.callHistory)) DB.callHistory=[];
 if(!('selectedAudio' in DB)) DB.selectedAudio=null;

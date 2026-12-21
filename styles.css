@@ -342,3 +342,5 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 .msg.show-actions .msg-actions{opacity:1}
 .msg audio{width:220px;max-width:100%}
 .music-player{width:100%}
+.view{padding-bottom:96px}
+.msg audio{width:200px;height:36px}
