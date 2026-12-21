@@ -359,3 +359,4 @@ body{background:#000}
 #chatThread{display:flex;flex-direction:column}
 .msg-actions{display:none}
 .msg.show-actions .msg-actions{display:block;position:absolute;bottom:100%;right:0}
+.user-row{display:flex;align-items:center;gap:.8rem;padding:.7rem 0}
