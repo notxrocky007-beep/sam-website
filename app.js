@@ -1023,7 +1023,7 @@ const Theme={ toggle(){ const cur=document.documentElement.dataset.theme==='ligh
   try{localStorage.setItem('vyro_theme',cur)}catch(e){}
   toast(cur==='light'?'Light mode on ☀️':'Dark mode on 🌙'); } };
 const Suggested={ render(){ const el=$('suggestedBox'); if(!el||!me()) return;
-  const sug=DB.users.filter(u=>u.id!==me().id&&!isFollowing(me().id,u.id)).slice(0,5);
+  const sug=DB.users.filter(u=>u.id!==me().id&&u.username.toLowerCase()!==me().username.toLowerCase()&&!isFollowing(me().id,u.id)).slice(0,5);
   const tags={}; DB.videos.forEach(v=>((v.title||'').match(/#\w+/g)||[]).forEach(t=>tags[t]=(tags[t]||0)+1));
   const trending=Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,6);
   el.innerHTML=(sug.length?`<div class="upload-card"><h3>Suggested creators</h3>${sug.map(u=>
