@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-<script src="config.js?v=12"></script>
+<script src="config.js?v=13"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -84,7 +84,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <button class="icon-btn" onclick="App.go('chat')" aria-label="Messages">💬</button>
       <button class="icon-btn" onclick="Theme.toggle()" aria-label="Dark/Light mode">◐</button>
       <button class="icon-btn" onclick="App.go('notifications')" aria-label="Notifications">🔔<span id="notifBadge" class="badge hidden">0</span></button>
-      <button class="icon-btn" onclick="App.go('aliza')" aria-label="Aliza AI">✦</button>
+      <button class="icon-btn" onclick="App.go('lyra')" aria-label="Lyra AI">✦</button>
       <button class="icon-btn" onclick="App.go('settings')" aria-label="Settings">⚙️</button>
     </div>
   </header>
@@ -199,32 +199,32 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
     </section>
 
     <!-- ALIZA -->
-    <section id="view-aliza" class="view hidden">
-      <h2 class="section-title">✦ AI Creative Studio <span class="muted small">— Aliza support + creative help</span></h2>
-      <p class="muted small" id="alizaStatus"></p>
+    <section id="view-lyra" class="view hidden">
+      <h2 class="section-title">✦ AI Creative Studio <span class="muted small">— Lyra support + creative help</span></h2>
+      <p class="muted small" id="lyraStatus"></p>
       <div class="quick-help" aria-label="Quick help">
-        <button class="action-btn" onclick="Aliza.topic('account')">👤 Account</button>
-        <button class="action-btn" onclick="Aliza.topic('video')">🎬 Video upload</button>
-        <button class="action-btn" onclick="Aliza.topic('follow')">➕ Follow</button>
-        <button class="action-btn" onclick="Aliza.topic('request')">📩 Message request</button>
-        <button class="action-btn" onclick="Aliza.topic('story')">⭕ Story</button>
-        <button class="action-btn" onclick="Aliza.topic('settings')">⚙️ Settings</button>
-        <button class="action-btn" onclick="Aliza.topic('caption')">✍️ Caption/Hashtag</button>
-        <button class="action-btn" onclick="Aliza.creative('ideas')">💡 Content ideas</button>
-        <button class="action-btn" onclick="Aliza.creative('script')">🎬 Reel script</button>
-        <button class="action-btn" onclick="Aliza.creative('subtitles')">💬 Subtitles help</button>
-        <button class="action-btn" onclick="Aliza.creative('translation')">🌐 Translation</button>
+        <button class="action-btn" onclick="Lyra.topic('account')">👤 Account</button>
+        <button class="action-btn" onclick="Lyra.topic('video')">🎬 Video upload</button>
+        <button class="action-btn" onclick="Lyra.topic('follow')">➕ Follow</button>
+        <button class="action-btn" onclick="Lyra.topic('request')">📩 Message request</button>
+        <button class="action-btn" onclick="Lyra.topic('story')">⭕ Story</button>
+        <button class="action-btn" onclick="Lyra.topic('settings')">⚙️ Settings</button>
+        <button class="action-btn" onclick="Lyra.topic('caption')">✍️ Caption/Hashtag</button>
+        <button class="action-btn" onclick="Lyra.creative('ideas')">💡 Content ideas</button>
+        <button class="action-btn" onclick="Lyra.creative('script')">🎬 Reel script</button>
+        <button class="action-btn" onclick="Lyra.creative('subtitles')">💬 Subtitles help</button>
+        <button class="action-btn" onclick="Lyra.creative('translation')">🌐 Translation</button>
       </div>
-      <div id="alizaMessages" class="thread-messages aliza-box"></div>
+      <div id="lyraMessages" class="thread-messages lyra-box"></div>
       <div class="composer">
-        <input type="text" id="alizaInput" placeholder="Apni problem likho, e.g. video upload nahi ho raha…" onkeydown="if(event.key==='Enter')Aliza.send()">
-        <button class="btn btn-gold btn-small" onclick="Aliza.send()">Bhejo</button>
+        <input type="text" id="lyraInput" placeholder="Apni problem likho, e.g. video upload nahi ho raha…" onkeydown="if(event.key==='Enter')Lyra.send()">
+        <button class="btn btn-gold btn-small" onclick="Lyra.send()">Bhejo</button>
       </div>
       <div class="upload-card">
         <h3>Caption + Hashtag Generator <span class="chip">Local tool — AI nahi</span></h3>
         <p class="muted small">Ye browser me hi chalta hai, koi AI call nahi hoti.</p>
         <input type="text" id="captionTopic" placeholder="Topic likho, e.g. travel vlog">
-        <button class="btn btn-gold btn-small" onclick="Aliza.caption()">Caption banao</button>
+        <button class="btn btn-gold btn-small" onclick="Lyra.caption()">Caption banao</button>
         <pre id="captionOut" class="caption-out"></pre>
       </div>
     </section>
@@ -283,6 +283,14 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <button class="btn btn-gold btn-small" onclick="Stories.publish()">Story lagao</button>
     </div>
     <p class="muted small">Story 24 ghante dikhegi. Gaana Music Hub ke copyright-free / licensed sources se hi lagega, naam + artist credit sticker par dikhega.</p>
+  </div>
+</div>
+
+<div id="followListModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="row-between"><strong id="followListTitle">Followers</strong>
+      <button class="icon-btn" onclick="FollowList.close()">✕</button></div>
+    <div id="followListBody"></div>
   </div>
 </div>
 
@@ -402,7 +410,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="tools.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

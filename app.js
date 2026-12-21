@@ -157,7 +157,7 @@ const Auth = {
 const App = {
   view:'home', profileUserId:null,
   go(view){ this.view=view;
-    ['home','reels','videos','chat','search','notifications','aliza','account','settings','dashboard','more','music']
+    ['home','reels','videos','chat','search','notifications','lyra','account','settings','dashboard','more','music']
       .forEach(v=>$('view-'+v).classList.toggle('hidden', v!==view));
     document.querySelectorAll('[data-nav]').forEach(b=>
       b.classList.toggle('active', b.dataset.nav===view));
@@ -167,7 +167,7 @@ const App = {
     if(view==='chat') Chat.renderList();
     if(view==='account') Profile.render(this.profileUserId || (me()&&me().id));
     if(view==='notifications') Notifications.render();
-    if(view==='aliza') Aliza.greet();
+    if(view==='lyra') Lyra.greet();
     if(view==='settings') Owner.render();
     if(view==='dashboard') Dashboard.render();
     if(view==='more') More.render();
@@ -369,8 +369,8 @@ const Feed = { tab:'foryou', limit:10,
   more(){ this.limit+=10; this.render(); },
   render(){ const el=$('feedList'); Suggested.render();
     const hs=$('homeStats'); if(hs&&me()){ const m=me();
-      hs.innerHTML=`<button onclick="Profile.open('${m.id}')"><strong>${followerIds(m.id).length}</strong><span>Followers</span></button>
-      <button onclick="Profile.open('${m.id}')"><strong>${followingIds(m.id).length}</strong><span>Following</span></button>`; }
+      hs.innerHTML=`<button onclick="FollowList.show('followers')"><strong>${followerIds(m.id).length}</strong><span>Followers</span></button>
+      <button onclick="FollowList.show('following')"><strong>${followingIds(m.id).length}</strong><span>Following</span></button>`; }
     let list=[...DB.videos].reverse();
     if(this.tab==='following'&&me()) list=list.filter(v=>isFollowing(me().id,v.user_id)||v.user_id===me().id);
     list.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
@@ -574,6 +574,17 @@ const Follow = { async toggle(userId){ if(!me()) return toast('Pehle login karo.
       notify(userId,'@'+me().username+' ne tumhe follow kiya 🎉'); }
     save(); Profile.render(userId); Search.run($('searchInput').value||''); } };
 
+const FollowList = { show(kind){ const m=me(); if(!m) return;
+    const ids = kind==='followers' ? followerIds(m.id) : followingIds(m.id);
+    $('followListTitle').textContent = kind==='followers' ? 'Followers' : 'Following';
+    $('followListBody').innerHTML = ids.length ? ids.map(id=>{ const u=userById(id);
+      return u?`<div class="user-row">${avatarHTML(u)}<div class="grow"><strong>@${esc(u.username)}</strong>${badges(u)}<br>
+        <span class="muted small">${esc(u.name||'')}</span></div>
+        <button class="btn btn-ghost btn-small" onclick="FollowList.close();Profile.open('${u.id}')">Profile</button></div>`:''; }).join('')
+      : `<div class="empty">Abhi koi ${kind==='followers'?'follower':'following'} nahi hai.</div>`;
+    $('followListModal').classList.remove('hidden'); },
+  close(){ $('followListModal').classList.add('hidden'); } };
+
 /* ================= SEARCH ================= */
 const Search = { async run(q){ q=String(q||'').trim().toLowerCase().replace(/^@/,'');
     const el=$('searchResults');
@@ -756,7 +767,7 @@ const Notifications = { render(){ const list=me()?DB.notifications.filter(n=>n.u
    1) AI_ENDPOINT config ho to asal AI backend se jawab (POST {message} -> {reply}).
    2) Endpoint na ho to built-in SUPPORT KNOWLEDGE BASE se step-by-step guide.
       Ye knowledge base hai, AI ka fake claim nahi — UI me saaf label hai. */
-const ALIZA_KB = {
+const LYRA_KB = {
   account: { title:'👤 Account help', keys:['account','login','signup','sign up','password','username','google','register','bhool'],
     body:`Account banane / login ke steps:
 1) Pehli screen par "Sign Up" tab dabao.
@@ -821,28 +832,28 @@ Problem ho to: photo max 15 MB, video max 100 MB rakho.` },
 3) Ye generator browser me hi chalta hai (local tool), iske liye AI setup nahi chahiye.
 Tip: topic 2-4 shabdon me saaf likho, hashtags utne hi sahi banenge.` }
 };
-const Aliza = {
+const Lyra = {
   greeted:false,
-  status(){ const el=$('alizaStatus'); if(!el) return;
+  status(){ const el=$('lyraStatus'); if(!el) return;
     el.textContent = CFG.AI_ENDPOINT
-      ? '✅ Aliza AI backend connected hai. Apni problem likho, main guide karti hu.'
+      ? '✅ Lyra AI backend connected hai. Apni problem likho, main guide karti hu.'
       : 'ℹ️ AI backend abhi setup nahi hai (owner ko config.js me AI_ENDPOINT bharna hai — README dekho). Tab tak main built-in support guide se step-by-step help karti hu — ye knowledge base hai, fake AI nahi.'; },
   greet(){ this.status(); if(this.greeted) return; this.greeted=true;
-    this.push('Namaste! Main Aliza hu, VYRO ki support assistant. 🙏\n'+
+    this.push('Namaste! Main Lyra hu, VYRO ki support assistant. 🙏\n'+
       'Account, video upload, follow, message request, story, settings ya caption — jis cheez me dikkat ho, upar wala button dabao ya apni problem likh do. Main step-by-step guide kar dungi.',false); },
-  push(text, mine){ const box=$('alizaMessages');
-    box.innerHTML+=`<div class="msg ${mine?'me':''}">${mine?'':`<small>✦ Aliza — Support</small>`}${esc(text)}</div>`;
+  push(text, mine){ const box=$('lyraMessages');
+    box.innerHTML+=`<div class="msg ${mine?'me':''}">${mine?'':`<small>✦ Lyra — Support</small>`}${esc(text)}</div>`;
     box.scrollTop=box.scrollHeight; },
-  topic(key){ this.greet(); const t=ALIZA_KB[key]; if(!t) return;
+  topic(key){ this.greet(); const t=LYRA_KB[key]; if(!t) return;
     this.push(t.title,false); this.push(t.body,false);
     if(key==='caption') $('captionTopic').focus(); },
   match(q){ q=' '+q.toLowerCase()+' '; let best=null, bestScore=0;
-    for(const [key,t] of Object.entries(ALIZA_KB)){
+    for(const [key,t] of Object.entries(LYRA_KB)){
       let score=0; t.keys.forEach(k=>{ if(q.includes(k)) score+=k.length; });
       if(score>bestScore){ bestScore=score; best=key; } }
     return bestScore?best:null; },
-  async send(){ const q=$('alizaInput').value.trim(); if(!q) return;
-    this.greet(); $('alizaInput').value=''; this.push(q,true);
+  async send(){ const q=$('lyraInput').value.trim(); if(!q) return;
+    this.greet(); $('lyraInput').value=''; this.push(q,true);
     if(CFG.AI_ENDPOINT){ // Asal AI backend
       try{ this.push('Soch rahi hu…',false);
         const headers={'Content-Type':'application/json'};
@@ -851,17 +862,26 @@ const Aliza = {
           body:JSON.stringify({message:q, context:'VYRO support. Hinglish me step-by-step jawab do. Owner Sam @a8viiiiix, contact notxrocky007@gmail.com.'})});
         if(!r.ok) throw new Error('Server ne '+r.status+' diya');
         const data=await r.json();
-        $('alizaMessages').lastElementChild.remove();
+        $('lyraMessages').lastElementChild.remove();
         this.push(data.reply||data.text||'Jawab nahi mila, phir try karo.',false);
       }catch(e){ this.push('AI backend se connect nahi ho paya ('+e.message+'). Tab tak built-in guide se help karti hu:',false);
-        const k=this.match(q); if(k) this.push(ALIZA_KB[k].body,false);
+        const k=this.match(q); if(k) this.push(LYRA_KB[k].body,false);
         else this.push('Upar wale quick-help buttons me se apna topic choose karo, main step-by-step bata dungi.',false); }
       return; }
     // Built-in support knowledge base (AI claim nahi)
     const k=this.match(q);
-    if(k){ this.push(ALIZA_KB[k].title+' — ye raha step-by-step guide:',false);
-      this.push(ALIZA_KB[k].body,false); }
-    else this.push('Samajh nahi payi ye wala sawal. 🙏 Upar wale buttons me se topic choose karo — Account, Video upload, Follow, Message request, Story, Settings ya Caption/Hashtag. Ya problem thoda aur saaf likho, e.g. "video upload nahi ho raha". Badi dikkat ho to owner ko mail karo: notxrocky007@gmail.com',false); },
+    if(k){ this.push(LYRA_KB[k].title+' — ye raha step-by-step guide:',false);
+      this.push(LYRA_KB[k].body,false); }
+    else this.push(this.general(q),false); },
+  general(q){ const s=q.toLowerCase();
+    if(/^(hi|hello|hey|namaste|hii+)\b/.test(s)) return 'Hello! Main Lyra hu ✦ Batao, aaj kya karna hai — reel idea, caption, ya VYRO me koi dikkat?';
+    if(s.includes('kaise ho')||s.includes('kaisa hai')) return 'Main badhiya hu, tum sunao 😊 Kuch banana hai ya koi sawal hai?';
+    if(s.includes('naam')||s.includes('kon ho')||s.includes('kaun ho')) return 'Mera naam Lyra hai, VYRO ki AI assistant. Har cheez me help karungi — sawal, caption, script, ideas, ya app ki dikkat.';
+    if(s.includes('thank')||s.includes('shukriya')||s.includes('dhanyavad')) return 'Welcome bhai 😊 Aur kuch chahiye to bas likh do.';
+    if(s.includes('joke')||s.includes('hasao')) return 'Ek chhota sa joke — WiFi ne phone se kaha: "Tum bina mere adhoore ho", phone bola: "Aur tum bina password ke khule ho!" 😄';
+    if(s.includes('idea')) return 'Reel idea: pehle 1 second me bada hook likho, phir 3 step dikhao, end me "follow kar lo" bolo. Topic batao, poori script bana dungi.';
+    if(s.includes('caption')) return 'Caption ke liye topic likho, main caption + hashtag bana dungi. Neeche Caption wala box bhi hai.';
+    return `"${q}" — samajh gayi. Is par main ye kahungi: thoda aur detail batao to main sahi jawab dungi. VYRO ki dikkat ho to step-by-step guide kar dungi, caption/script/idea chahiye to topic likh do. ✦`; },
   caption(){ const topic=($('captionTopic').value||'').trim()||'naya video';
     const words=topic.toLowerCase().replace(/[^a-z0-9\s]/g,'').split(/\s+/).filter(Boolean);
     const tags=[...new Set([...words.map(w=>'#'+w),'#SamSocialStudio','#a8viiiiix','#reels','#viral','#trending'])].join(' ');
@@ -975,12 +995,12 @@ Chat.deleteMsg=function(id){ DB.messages=DB.messages.filter(x=>x.id!==id); save(
 Chat.reportMsg=function(id){ (DB.reports=DB.reports||[]).push({id:uid(),message_id:id,by:me().id,reason:'chat report',created_at:Date.now()});
   save(); toast('Report owner ko bhej di 🚩'); };
 Chat.searchMsgs=function(q){ return DB.messages.filter(m=>(m.body||'').toLowerCase().includes(String(q).toLowerCase())); };
-/* Aliza creative tools — endpoint ho to AI, warna labeled local templates */
-Aliza.creative=async function(kind){ this.greet();
+/* Lyra creative tools — endpoint ho to AI, warna labeled local templates */
+Lyra.creative=async function(kind){ this.greet();
   const topic=prompt({ideas:'Kis topic par content ideas chahiye?',script:'Reel kis topic par hai?',
     subtitles:'Subtitle kis language me chahiye?',translation:'Kya translate karna hai? Text likho:'}[kind]||'Topic likho:');
   if(!topic) return; this.push(topic,true);
-  if(CFG.AI_ENDPOINT){ $('alizaInput').value=kind+': '+topic; return this.send(); }
+  if(CFG.AI_ENDPOINT){ $('lyraInput').value=kind+': '+topic; return this.send(); }
   const local={
     ideas:`💡 "${topic}" par 5 ideas (local template — AI backend setup ke baad personalised ideas milenge):\n1) 3 galtiyan jo sab karte hain\n2) Pehle vs ab transformation\n3) 30-second quick tutorial\n4) Myth vs sach\n5) Apna real experience/result dikhao`,
     script:`🎬 Reel script template — "${topic}":\n0-2s Hook: "Ruko! ${topic} me ye galti mat karna"\n2-15s Problem + step-by-step solution dikhao\n15-25s Result/proof\n25-30s CTA: "Follow karo @a8viiiiix, roz naye videos"`,
