@@ -1186,7 +1186,7 @@ Chat.forwardMsg=function(id){ const m=DB.messages.find(x=>x.id===id); if(!m) ret
 Chat.playVoice=function(btn,url){ if(this._va&&!this._va.paused){ this._va.pause(); btn.textContent='▶'; return; }
   this._va=new Audio(url); this._va.play(); btn.textContent='⏸';
   this._va.onended=()=>btn.textContent='▶'; };
-Chat.deleteMsg=async function(id){ DB.messages=DB.messages.filter(x=>x.id!==id); save(); this.renderThread();
+Chat.deleteMsg=async function(id){ DB.messages=DB.messages.filter(x=>String(x.id)!==String(id)); save(); this.renderThread();
   if(sb) try{ await sb.from('messages').delete().eq('id',id); }catch(e){}
   toast('Message unsend ho gaya.'); };
 Chat.reportMsg=function(id){ (DB.reports=DB.reports||[]).push({id:uid(),message_id:id,by:me().id,reason:'chat report',created_at:Date.now()});
