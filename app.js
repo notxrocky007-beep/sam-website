@@ -1661,3 +1661,4 @@ Stories.archive=function(){ const mine=DB.stories.filter(s=>s.user_id===me().id)
 
 Chat.showRequests=function(){ const el=document.getElementById('chatRequests'); if(el){el.style.display='block';el.scrollIntoView();} ; };
 Music.open=function(){ App.go('music'); };
+Chat.showRequests=function(){ let d=document.getElementById('reqPage'); if(!d){d=document.createElement('div');d.id='reqPage';d.style.cssText='position:fixed;inset:0;background:#000;color:#fff;z-index:99;padding:20px';document.body.appendChild(d);} d.innerHTML='<button onclick="document.getElementById(\'reqPage\').remove()">←</button><h2>Message requests</h2><p>Spam</p><p>Requests older than 30 days aren\'t shown. See all</p>'; };
