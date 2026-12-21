@@ -694,7 +694,7 @@ const Chat = { activeId:null,
     const notes=DB.notes||[]; const mine=notes.find(n=>n.user_id===me().id);
     const others=notes.filter(n=>n.user_id!==me().id);
     row.innerHTML=`<button class="note-item" onclick="Chat.setNote()">
-      <span class="note-bubble">${esc(mine?mine.text:'Note likho…')}</span>
+      <span class="note-bubble">${esc(mine?mine.text:'Jump in with a note...')}</span>
       ${avatarHTML(me(),'big')}<span>Your note</span></button>`
       +others.map(n=>{ const u=userById(n.user_id); return u?`<button class="note-item" onclick="Chat.startWith('${u.id}')">
         <span class="note-bubble">${esc(n.text)}</span>${avatarHTML(u,'big')}<span>@${esc(u.username)}</span></button>`:''; }).join(''); },
@@ -724,7 +724,7 @@ const Chat = { activeId:null,
       return `<button class="chat-item" onclick="Chat.openThread('${c.id}')">
         ${c.is_group?'<div class="avatar">👥</div>':avatarHTML(other)}
         <div class="grow"><strong>${esc(other?(other.name||other.username):this.convTitle(c))}</strong>
-        <p>${last?esc(last.body||'📎 Media'):'Message bhejo'}</p></div></button>`; }).join('')
+        <p>${last?esc(last.body||'📎 Media'):'Send a message'}</p></div></button>`; }).join('')
       :`<div class="empty">💬 Abhi koi chat nahi hai. Search se user dhoondo aur message karo!</div>`;
     if(window.Calls) Calls.renderHistory();
     if(this.activeId) this.renderThread(); },
@@ -760,7 +760,7 @@ const Chat = { activeId:null,
           ${mine?`<button onclick="Chat.editMsg('${m.id}')">✏️ Edit</button><button onclick="Chat.deleteMsg('${m.id}')">🗑 Unsend</button>`:''}
           <button onclick="Chat.reportMsg('${m.id}')">🚩</button>
         </div><small>${mine?(m.read?'✓✓ Read':'✓ Sent'):''}</small></div>`; }).join('')
-      :`<p class="muted center">Pehla message bhejo 👋</p>`;
+      :`<p class="muted center">Send the first message</p>`;
     const calls=(DB.callHistory||[]).filter(h=>h.conversation_id===this.activeId);
     if(calls.length) $('threadMessages').innerHTML+=calls.slice().reverse().map(h=>
       `<div class="call-line">${h.kind==='video'?'🎥':'📞'} ${h.direction==='missed'?'Missed call':h.direction==='incoming'?'Incoming call':'Outgoing call'}${h.duration_sec?' • '+Calls.fmtDur(h.duration_sec):''} • ${new Date(h.at).toLocaleString('hi-IN')}</div>`).join('');
