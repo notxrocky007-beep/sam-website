@@ -419,7 +419,7 @@ const Reels = { soundOn:false, observer:null,
       const saved=m&&DB.saves.some(x=>x.video_id===v.id&&x.user_id===m.id);
       const reposted=m&&DB.reposts.some(x=>x.video_id===v.id&&x.user_id===m.id);
       const cnt=a=>a.filter(x=>x.video_id===v.id).length;
-      return `<div class="reel"><video src="${esc(v.url)}" loop playsinline ${Reels.soundOn?'':'muted'} autoplay preload="metadata" onclick="Reels.toggleSound(this)"></video>
+      return `<div class="reel"><video src="${esc(v.url)}" playsinline ${Reels.soundOn?'':'muted'} preload="metadata" onclick="Reels.toggleSound(this)"></video>
         <button class="reel-sound" aria-label="Sound on/off" onclick="Reels.toggleSound(this)">${Reels.soundOn?'🔊':'🔇'}</button>
         <div class="reel-info"><strong>@${esc(u?u.username:'')}</strong>${badges(u)}
           ${me()&&u&&me().id!==u.id?`<button class="action-btn" onclick="Follow.toggle('${u.id}');Reels.render(true)">${isFollowing(me().id,u.id)?'Following':'Follow'}</button>`:''}
