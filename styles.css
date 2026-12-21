@@ -484,3 +484,5 @@ body:has(#view-chat:not(.hidden)) .topbar{display:none}
 .msg-top{font-size:22px}
 #noteSheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:flex-end}
 #noteSheet .sheet{background:#1c1e21;width:100%;border-radius:24px 24px 0 0;padding:20px;color:#fff}
+#songBar{position:fixed;left:12px;right:12px;bottom:86px;background:#3a2415;color:#fff;border-radius:18px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;z-index:9998}
+#songBar button{background:none;border:0;color:#fff;font-size:24px}

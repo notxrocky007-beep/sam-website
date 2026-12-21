@@ -1829,3 +1829,10 @@ Chat.setNote=function(){ const mine=(DB.notes||[]).find(n=>n.user_id===me().id);
   <div class="note-btns"><button onclick="App.go('music');document.getElementById('noteEditor').remove()">🎵</button><button>📍</button><button>GIF</button></div>
   <div class="note-foot"><span>👥 Share with friends ›</span><button class="note-share" onclick="Chat.saveNote()">Share</button></div></div>`;
   document.body.appendChild(el); };
+// Song select bar
+const _prev=Music.preview.bind(Music);
+Music.preview=function(i){ _prev(i); const t=this.tracks[i];
+  let bar=document.getElementById('songBar'); if(bar) bar.remove();
+  bar=document.createElement('div'); bar.id='songBar';
+  bar.innerHTML=`<span>🎵 ${esc(t.title)}<br><small>${esc(t.artist)}</small></span><button onclick="toast('Trim 30s')">✂</button><button onclick="Music.useInNote(${i});document.getElementById('songBar').remove()">✓</button>`;
+  document.body.appendChild(bar); };
