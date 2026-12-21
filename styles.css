@@ -460,3 +460,6 @@ body{font-family:Inter,Roboto,system-ui,sans-serif}
 .msg-actions{display:none!important}
 .msg.show-actions .msg-actions{display:flex!important}
 .msg{height:auto!important;min-height:0!important}
+.msg{background:#262626;border-radius:22px;padding:10px 16px;font-size:16px;line-height:1.35;margin:2px 0}
+.msg.me{background:linear-gradient(135deg,#a855f7,#6366f1)}
+#threadMessages{display:flex;flex-direction:column;gap:2px;padding:12px}
