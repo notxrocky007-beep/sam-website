@@ -913,6 +913,8 @@ const Lyra = {
   general(q){ const s=q.toLowerCase();
     if(/^(hi|hello|hey|namaste|hii+)\b/.test(s)) return 'Hello! Main Lyra hu ✦ Batao, aaj kya karna hai — reel idea, caption, ya VYRO me koi dikkat?';
     if(s.includes('kaise ho')||s.includes('kaisa hai')) return 'Main badhiya hu, tum sunao 😊 Kuch banana hai ya koi sawal hai?';
+    if(/password|number|email|address|personal|private|otp/.test(s)&&/(sam|owner|a8viiiiix|uska|unka|kisi)/.test(s))
+      return 'Sorry, kisi ki personal details main nahi de sakti — privacy ke liye. 🙏';
     if(s.includes('naam')||s.includes('kon ho')||s.includes('kaun ho')) return 'Mera naam Lyra hai, VYRO ki AI assistant. Har cheez me help karungi — sawal, caption, script, ideas, ya app ki dikkat.';
     if(s.includes('thank')||s.includes('shukriya')||s.includes('dhanyavad')) return 'Welcome bhai 😊 Aur kuch chahiye to bas likh do.';
     if(s.includes('joke')||s.includes('hasao')) return 'Ek chhota sa joke — WiFi ne phone se kaha: "Tum bina mere adhoore ho", phone bola: "Aur tum bina password ke khule ho!" 😄';
