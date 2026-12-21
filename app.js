@@ -1283,7 +1283,7 @@ const Music = {
   async fromJamendo(q){
     const id=(CFG.JAMENDO_CLIENT_ID||'').trim();
     if(!id) return {setup:'Jamendo setup baki hai: devportal.jamendo.com par free account + app banao, client_id config.js me JAMENDO_CLIENT_ID me bharo.'};
-    const p=new URLSearchParams({client_id:id,format:'json',limit:'100',audioformat:'mp32',
+    const p=new URLSearchParams({client_id:id,format:'json',limit:'30',audioformat:'mp32',
       imagesize:'200',order:q?'relevance':'popularity_month'});
     if(q) p.set('search',q);
     const d=await this.fetchJSON('https://api.jamendo.com/v3.0/tracks/?'+p);
