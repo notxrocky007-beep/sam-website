@@ -983,17 +983,16 @@ const Lyra = {
     this.greet(); $('lyraInput').value=''; this.push(q,true);
     if(CFG.AI_ENDPOINT){ // Asal AI backend
       try{ this.push('Soch rahi hu…',false);
-        const headers={'Content-Type':'application/json'};
-        if(CFG.AI_API_KEY) headers['Authorization']='Bearer '+CFG.AI_API_KEY;
+        const headers={'Content-Type':'application/json','apikey':CFG.SUPABASE_ANON_KEY,
+          'Authorization':'Bearer '+(CFG.AI_API_KEY||CFG.SUPABASE_ANON_KEY)};
         const r=await fetch(CFG.AI_ENDPOINT,{method:'POST',headers,
           body:JSON.stringify({message:q, context:'VYRO support. Hinglish me step-by-step jawab do. Owner Sam @a8viiiiix, contact notxrocky007@gmail.com.'})});
         if(!r.ok) throw new Error('Server ne '+r.status+' diya');
         const data=await r.json();
         $('lyraMessages').lastElementChild.remove();
         this.push(data.reply||data.text||'Jawab nahi mila, phir try karo.',false);
-      }catch(e){ this.push('AI backend se connect nahi ho paya ('+e.message+'). Tab tak built-in guide se help karti hu:',false);
-        const k=this.match(q); if(k) this.push(LYRA_KB[k].body,false);
-        else this.push('Upar wale quick-help buttons me se apna topic choose karo, main step-by-step bata dungi.',false); }
+      }catch(e){ const k=this.match(q);
+        if(k) this.push(LYRA_KB[k].body,false); else this.push(this.general(q),false); }
       return; }
     // Built-in support knowledge base (AI claim nahi)
     const k=this.match(q);
