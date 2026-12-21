@@ -1814,3 +1814,18 @@ Chat.saveNote=function(){ const t=document.getElementById('noteText').value;
   document.body.appendChild(el); };
 Music.useInNote=function(i){ const t=this.tracks[i]; if(!t) return; window._noteSong=t; App.go('chat'); Chat.setNote();
   setTimeout(()=>{ const b=document.querySelector('.note-bubble-ed'); if(b) b.insertAdjacentHTML('afterbegin',`<div>🎵 ${esc(t.title)}<br><small>${esc(t.artist)}</small></div>`); },100); };
+// Note tap sheet
+Chat.setNote=function(){ const mine=(DB.notes||[]).find(n=>n.user_id===me().id);
+  if(mine){ let el=document.createElement('div'); el.id='noteSheet';
+    el.innerHTML=`<div class="sheet"><div class="sheet-handle"></div><div class="center">${avatarHTML(me(),'big')}<p>${esc(mine.text)}</p><p class="muted">Shared with friends</p>
+    <button class="btn btn-gold" onclick="document.getElementById('noteSheet').remove();App.go('music')">Leave a new note</button>
+    <p><a href="#" onclick="event.preventDefault();DB.notes=DB.notes.filter(n=>n.user_id!==me().id);save();Chat.renderNotes();document.getElementById('noteSheet').remove()">Delete note</a></p></div></div>`;
+    el.onclick=e=>{if(e.target===el)el.remove()}; document.body.appendChild(el); return; }
+  let el=document.getElementById('noteEditor'); if(el) el.remove();
+  el=document.createElement('div'); el.id='noteEditor';
+  el.innerHTML=`<div class="note-ed"><button class="note-x" onclick="document.getElementById('noteEditor').remove()">✕</button>
+  <div class="note-bubble-ed"><textarea id="noteText" placeholder="New thought incoming.."></textarea></div>
+  <div class="note-dp">${avatarHTML(me(),'big')}</div>
+  <div class="note-btns"><button onclick="App.go('music');document.getElementById('noteEditor').remove()">🎵</button><button>📍</button><button>GIF</button></div>
+  <div class="note-foot"><span>👥 Share with friends ›</span><button class="note-share" onclick="Chat.saveNote()">Share</button></div></div>`;
+  document.body.appendChild(el); };
