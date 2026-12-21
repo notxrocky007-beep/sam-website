@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-<script src="config.js?v=54"></script>
+<script src="config.js?v=55"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -97,7 +97,8 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
     <section id="view-home" class="view">
       <div class="stories-row" id="storiesRow"></div>
       <input type="file" id="storyFile" accept="image/*,video/*" class="hidden">
-      <div id="homeStats" class="home-stats"></div>
+      <div id="homeStats" class="home-stats" style="display:none"></div>
+      <button class="primary-btn" onclick="App.go('create')">＋ Add video</button>
       <div id="suggestedBox"></div>
       <h2 class="section-title">Feed</h2>
       <div id="feedList" class="feed"></div>
@@ -452,7 +453,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=54"></script>
-<script src="app.js?v=54"></script>
+<script src="tools.js?v=55"></script>
+<script src="app.js?v=55"></script>
 </body>
 </html>
