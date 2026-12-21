@@ -1800,3 +1800,5 @@ Music.useInNote=function(i){ const t=this.tracks[i]; if(!t) return;
   DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
   DB.notes.push({user_id:me().id,text:'🎵 '+t.title+' — '+t.artist});
   save(); App.go('messages'); Chat.renderNotes(); toast('Note par song lag gaya'); };
+// Story/note se niklte hi song band
+document.addEventListener('click',e=>{ if(e.target.closest('.bottom-nav,nav')) document.querySelectorAll('audio').forEach(a=>a.pause()); });
