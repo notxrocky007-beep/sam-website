@@ -744,7 +744,8 @@ const Chat = { activeId:null,
     $('threadTitle').textContent=c?this.convTitle(c):''; this.renderThread(); },
   closeThread(){ this.activeId=null; $('chatThread').classList.add('hidden'); this.renderList(); },
   renderThread(){ const msgs=DB.messages.filter(m=>String(m.conversation_id)===String(this.activeId))
-    .sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+    .sort((a,b)=>(typeof a.created_at==='number'?a.created_at:new Date(a.created_at).getTime())
+      -(typeof b.created_at==='number'?b.created_at:new Date(b.created_at).getTime()));
     $('threadMessages').innerHTML=msgs.length?msgs.map(m=>{ const mine=m.sender_id===me().id;
       const u=userById(m.sender_id); let inner='';
       if(m.media_url){ const seen=m.seen_by||[]; const myViews=seen.filter(id=>id===me().id).length;
