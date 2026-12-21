@@ -363,7 +363,12 @@ const Feed = { tab:'foryou', limit:10,
         </div><p class="muted small">Double-tap = like ❤️</p>
         ${actionBar(v)}</article>`; }).join('')
       + (list.length>this.limit?`<button class="btn btn-ghost" onclick="Feed.more()">Aur load karo (pagination)</button>`:''); } };
-const Reels = { render(keep){ const el=$('reelsList'); const top=keep?el.scrollTop:0;
+const Reels = { soundOn:false,
+  toggleSound(from){ const reel=from.closest('.reel'); const v=reel&&reel.querySelector('video'); if(!v) return;
+    this.soundOn=v.muted; document.querySelectorAll('.reel video').forEach(x=>{ x.muted=!this.soundOn; x.volume=1; });
+    document.querySelectorAll('.reel-sound').forEach(b=>b.textContent=this.soundOn?'🔊':'🔇');
+    if(v.paused) v.play().catch(()=>{}); },
+  render(keep){ const el=$('reelsList'); const top=keep?el.scrollTop:0;
     if(!DB.videos.length){ el.innerHTML=`<div class="empty" style="height:100%;display:grid;place-items:center">
       🎞️ Reels khaali hain — Videos tab se upload karo, yahan full-screen chalegi.</div>`; return; }
     el.innerHTML=[...DB.videos].reverse().map(v=>{ const u=userById(v.user_id); const m=me();
@@ -371,7 +376,8 @@ const Reels = { render(keep){ const el=$('reelsList'); const top=keep?el.scrollT
       const saved=m&&DB.saves.some(x=>x.video_id===v.id&&x.user_id===m.id);
       const reposted=m&&DB.reposts.some(x=>x.video_id===v.id&&x.user_id===m.id);
       const cnt=a=>a.filter(x=>x.video_id===v.id).length;
-      return `<div class="reel"><video src="${esc(v.url)}" loop playsinline muted autoplay controls preload="metadata"></video>
+      return `<div class="reel"><video src="${esc(v.url)}" loop playsinline ${Reels.soundOn?'':'muted'} autoplay preload="metadata" onclick="Reels.toggleSound(this)"></video>
+        <button class="reel-sound" aria-label="Sound on/off" onclick="Reels.toggleSound(this)">${Reels.soundOn?'🔊':'🔇'}</button>
         <div class="reel-info"><strong>@${esc(u?u.username:'')}</strong>${badges(u)}
           ${me()&&u&&me().id!==u.id?`<button class="action-btn" onclick="Follow.toggle('${u.id}');Reels.render(true)">${isFollowing(me().id,u.id)?'Following':'Follow'}</button>`:''}
           <p>${esc(v.title||'')}</p></div>

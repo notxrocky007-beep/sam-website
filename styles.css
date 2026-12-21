@@ -99,6 +99,8 @@ main{padding:.9rem}
   background:rgba(0,0,0,.45);color:#fff;font-size:1.25rem}
 .reel-actions button.on{border-color:var(--gold);color:var(--gold)}
 .reel-actions small{display:block;color:#fff;font-size:.7rem;font-weight:800}
+.reel-sound{position:absolute;top:.7rem;right:.7rem;width:44px;height:44px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.5);color:#fff;font-size:1.15rem;z-index:2}
 /* Videos (Pocket FM style cards) */
 .video-cards{display:grid;gap:.9rem}
 .video-card{display:flex;gap:.9rem;background:linear-gradient(180deg,var(--card2),var(--card));
