@@ -1733,7 +1733,7 @@ Chat.deleteAllSpam=function(){ if(!confirm('Saari spam requests delete kar dein?
   (DB.requests||[]).forEach(r=>{if(me()&&String(r.to_id)===String(me().id)&&r.status==='spam')r.status='declined';});
   save(); Chat.showSpam(); };
 // Instagram official embeds (owner wahi rehta hai)
-window.INSTA_EMBEDS=['DhNk2QwO0KI','DhNk-E7Ov-O','DhNlCMduMG4','DhMp68vOX9f','DhMfcoVvYOA','DhMVtCXs1Vn','DhLR307Tlf7'];
+window.INSTA_EMBEDS=['DhNk2QwO0KI','DhNk-E7Ov-O','DhNlCMduMG4','DhMp68vOX9f','DhMfcoVvYOA','DhMVtCXs1Vn','DhLR307Tlf7','DExCbRpyNx-','DFfN5m6J1fO','DG9T9POzZg0','DIGwmQPvK9c','DIL0yOhyDAa','DILFNarxTdJ','DIftLfkSWnr','DIja2adhot1','DLNf2fXT0Xx','DN2huBF0nI1','DND8GOKTYu2','DNJJp0dt2v6','DNLLXiMzXtw','DOgeBspDKSo','DPqYExigdai','DQ6XI3Uk1Yp','DQ_tXjskghU','DQtC1W4ga9T','DSyiw3-juur','DTH0p3qEjns','DVD_Z9ViNVd','DVgcObhgZ6N','DVxj0IUDzae','DWRWmACES3k','DWydYJGkVXy','DY7cDj6sgb-','DYNALCBB7OK','DZCqjUDt0z1','DZUMFvOO6Og','DZm20u3SIO7'];
 (function(){ const orig=Reels.render.bind(Reels);
   Reels.render=function(keep){ orig(keep); const el=document.getElementById('reelsList'); if(!el) return;
     if(el.querySelector('.insta-embed')) return;
