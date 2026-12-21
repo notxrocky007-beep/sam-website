@@ -53,7 +53,8 @@ function avatarHTML(u, cls=''){ if(!u) return `<div class="avatar ${cls}">?</div
   return u.avatar ? `<img class="avatar ${cls}" src="${esc(u.avatar)}" alt="@${esc(u.username)}">`
                   : `<div class="avatar ${cls}">${esc((u.name||u.username||'?')[0].toUpperCase())}</div>`; }
 function notify(userId, text){ if(!userId || (me() && userId===me().id)) return;
-  DB.notifications.unshift({id:uid(), user_id:userId, text, read:false, created_at:Date.now()}); save(); }
+  DB.notifications.unshift({id:uid(), user_id:userId, text, read:false, created_at:Date.now()}); save();
+  if(sb) sb.from('notifications').insert({user_id:userId,text}).then(()=>{}); }
 
 /* ---------- File validation (crash-proof) ---------- */
 function validateFile(file, kind){
@@ -192,6 +193,8 @@ const App = {
       (pr.data||[]).forEach(p=>{ if(!DB.users.find(u=>u.id===p.id)) DB.users.push(p); });
       if(fo.data) DB.follows=fo.data;
       try{ const nt=await sb.from('notes').select('*'); if(nt.data) DB.notes=nt.data; }catch(e){}
+      try{ const nf=await sb.from('notifications').select('*').eq('user_id',authUser.id).order('created_at',{ascending:false});
+        if(nf.data) DB.notifications=nf.data.map(n=>({...n,created_at:new Date(n.created_at).getTime()})); }catch(e){}
       const convIds=(cm.data||[]).map(x=>x.conversation_id);
       if(convIds.length){
         const [cv,allm,ms]=await Promise.all([
