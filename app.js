@@ -1494,6 +1494,8 @@ const Calls = {
       $('incomingSub').textContent=(p.kind==='video'?'🎥 Video':'📞 Audio')+' call aa rahi hai…';
       $('incomingAvatar').textContent=(p.fromUsername||'?')[0].toUpperCase();
       $('incomingCall').classList.remove('hidden');
+      try{ this._ring=new Audio('https://cdn.pixabay.com/audio/2022/03/10/audio_2c8a73497c.mp3');
+        this._ring.loop=true; this._ring.play().catch(()=>{}); }catch(e){}
       clearTimeout(this.ringTimeout);
       this.ringTimeout=setTimeout(()=>{ if(this.incoming===p){
         this.logHistory({user_id:me().id,peer:'@'+p.fromUsername,kind:p.kind,
