@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js" defer></script>
-<script src="config.js?v=152"></script>
+<script src="config.js?v=153"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -196,7 +196,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
     <!-- NOTIFICATIONS -->
     <section id="view-notifications" class="view hidden">
-      <h2 class="section-title">Notifications</h2>
+      <div class="row-between"><button class="icon-btn" onclick="App.go('home')">←</button><strong style="font-size:24px">Notifications</strong><span>🔕</span></div><div class="row" style="gap:14px;padding:16px 0"><span class="avatar" style="width:64px;height:64px;background:#26292e;display:grid;place-items:center;font-size:28px">✓</span><span><strong>You're all caught up</strong></span></div><h3>Today</h3>
       <div id="notifList"></div>
     </section>
 
@@ -469,7 +469,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=152"></script>
-<script src="app.js?v=152"></script>
+<script src="tools.js?v=153"></script>
+<script src="app.js?v=153"></script>
 </body>
 </html>
