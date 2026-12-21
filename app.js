@@ -1396,7 +1396,7 @@ const Music = {
         <p>${esc(t.artist)}${t.duration?' • '+this.fmtDur(t.duration):''}</p>
         <div class="song-actions" onclick="event.stopPropagation()">
           <button onclick="Music.useInReel(${i})">Reel</button>
-          <button onclick="Music.useInStory(${i})">Story</button>
+          <button onclick="Music.useInStory(${i})">Story</button><button onclick="Music.useInNote(${i})">Note</button>
         </div></div>
       <button class="song-save" onclick="event.stopPropagation();Music.toggleSave(${i})" aria-label="Save">${this.isSaved(t)?'🔖':'♡'}</button>
       </div>`).join('');
@@ -1796,3 +1796,7 @@ Chat.saveNote=function(){ const t=document.getElementById('noteText').value;
   DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
   if(t.trim()) DB.notes.push({user_id:me().id,text:t.slice(0,60)});
   save(); Chat.renderNotes(); document.getElementById('noteEditor').remove(); toast('Note lag gaya'); };
+Music.useInNote=function(i){ const t=this.tracks[i]; if(!t) return;
+  DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
+  DB.notes.push({user_id:me().id,text:'🎵 '+t.title+' — '+t.artist});
+  save(); App.go('messages'); Chat.renderNotes(); toast('Note par song lag gaya'); };
