@@ -191,6 +191,7 @@ const App = {
         sb.from('conversation_members').select('*').eq('user_id',authUser.id)]);
       (pr.data||[]).forEach(p=>{ if(!DB.users.find(u=>u.id===p.id)) DB.users.push(p); });
       if(fo.data) DB.follows=fo.data;
+      try{ const nt=await sb.from('notes').select('*'); if(nt.data) DB.notes=nt.data; }catch(e){}
       const convIds=(cm.data||[]).map(x=>x.conversation_id);
       if(convIds.length){
         const [cv,allm,ms]=await Promise.all([
@@ -616,7 +617,22 @@ const Chat = { activeId:null,
     const other=c.member_ids.find(id=>id!==me().id); const u=userById(other);
     return u?'@'+u.username:'Chat'; },
   myConvs(){ return DB.conversations.filter(c=>c.member_ids.includes(me().id)); },
-  renderList(){ if(!me()) return;
+  renderNotes(){ const row=$('notesRow'); if(!row||!me()) return;
+    const notes=DB.notes||[]; const mine=notes.find(n=>n.user_id===me().id);
+    const others=notes.filter(n=>n.user_id!==me().id);
+    row.innerHTML=`<button class="note-item" onclick="Chat.setNote()">
+      <span class="note-bubble">${esc(mine?mine.text:'Note likho…')}</span>
+      ${avatarHTML(me(),'big')}<span>Your note</span></button>`
+      +others.map(n=>{ const u=userById(n.user_id); return u?`<button class="note-item" onclick="Chat.startWith('${u.id}')">
+        <span class="note-bubble">${esc(n.text)}</span>${avatarHTML(u,'big')}<span>@${esc(u.username)}</span></button>`:''; }).join(''); },
+  async setNote(){ const text=prompt('Note likho (60 akshar tak):',''); if(text===null) return;
+    DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
+    if(text.trim()) DB.notes.push({user_id:me().id,text:text.trim().slice(0,60)});
+    save(); this.renderNotes();
+    if(sb) try{ await sb.from('notes').delete().eq('user_id',me().id);
+      if(text.trim()) await sb.from('notes').insert({user_id:me().id,text:text.trim().slice(0,60)}); }catch(e){}
+    toast(text.trim()?'Note lag gaya ✦':'Note hat gaya.'); },
+  renderList(){ if(!me()) return; this.renderNotes();
     // Message requests (jo follow nahi karte, unke message yahan)
     const reqs=DB.requests.filter(r=>r.to_id===me().id&&r.status==='pending');
     $('chatRequests').innerHTML=reqs.map(r=>{ const u=userById(r.from_id);
@@ -626,7 +642,9 @@ const Chat = { activeId:null,
         <button class="btn btn-gold btn-small" onclick="Chat.acceptRequest('${r.id}')">Accept</button>
         <button class="btn btn-ghost btn-small" onclick="Chat.declineRequest('${r.id}')">Decline</button></div>`; }).join('');
     const convs=this.myConvs();
-    $('chatList').innerHTML=convs.length?convs.map(c=>{
+    const q=($('chatSearch')?.value||'').toLowerCase();
+    const shown=q?convs.filter(c=>this.convTitle(c).toLowerCase().includes(q)):convs;
+    $('chatList').innerHTML=shown.length?shown.map(c=>{
       const last=[...DB.messages].reverse().find(m=>m.conversation_id===c.id);
       return `<button class="chat-item" onclick="Chat.openThread('${c.id}')">
         <div class="avatar">${c.is_group?'👥':esc(this.convTitle(c)[1]||'?')}</div>
