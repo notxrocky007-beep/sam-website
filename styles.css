@@ -355,3 +355,5 @@ body{background:#000}
 .msg{font-size:1.05rem;padding:.7rem 1rem;border-radius:24px;background:#262626}
 .msg.me{background:#7c3aed}
 .msg{width:fit-content;max-width:75%}
+#threadMessages{overflow-y:auto;flex:1;min-height:0}
+#chatThread{display:flex;flex-direction:column}
