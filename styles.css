@@ -346,3 +346,6 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 .msg audio{width:200px;height:36px}
 .msg{position:relative;max-width:78%}
 .msg-actions{position:absolute;bottom:100%;right:0;background:#262626;border-radius:10px;padding:.2rem;z-index:5;white-space:nowrap}
+.voice-note{display:flex;align-items:center;gap:.6rem;min-width:210px}
+.voice-play{background:none;border:none;color:#fff;font-size:1.15rem;cursor:pointer}
+.wave{letter-spacing:2px;opacity:.85;font-size:.8rem}

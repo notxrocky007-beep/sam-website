@@ -748,7 +748,7 @@ const Chat = { activeId:null,
       if(m.media_url){ const seen=m.seen_by||[]; const myViews=seen.filter(id=>id===me().id).length;
         if(!mine&&m.view_limit>0&&myViews>=m.view_limit) inner=`<em class="muted">👁️ Media expire ho gaya (view limit khatam)</em>`;
         else inner=(m.media_type==='video'?`<video src="${esc(m.media_url)}" controls playsinline></video>`
-          :m.media_type==='audio'?`<audio src="${esc(m.media_url)}" controls></audio>`
+          :m.media_type==='audio'?`<span class="voice-note"><button class="voice-play" onclick="Chat.playVoice(this,'${esc(m.media_url)}')">▶</button><span class="wave">${'|'.repeat(28)}</span><span class="voice-time"></span></span>`
                                            :`<img src="${esc(m.media_url)}" alt="photo">`)
           +(m.view_limit>0?`<small>👁️ View ${m.view_limit===1?'once':'twice'}${mine?'':' — khulne par count hoga'}</small>`:'');
         if(!mine&&m.view_limit>0&&myViews<m.view_limit){ m.seen_by=[...seen,me().id]; save(); } }
@@ -1181,6 +1181,9 @@ Chat.forwardMsg=function(id){ const m=DB.messages.find(x=>x.id===id); if(!m) ret
   if(!c){c={id:uid(),is_group:false,name:'',member_ids:[me().id,u.id]};DB.conversations.push(c);}
   DB.messages.push({id:uid(),conversation_id:c.id,sender_id:me().id,body:m.body||'',media_url:m.media_url||null,media_type:m.media_type||null,view_limit:0,seen_by:[],created_at:Date.now()});
   save(); toast('@'+u.username+' ko forward ho gaya ↪'); };
+Chat.playVoice=function(btn,url){ if(this._va&&!this._va.paused){ this._va.pause(); btn.textContent='▶'; return; }
+  this._va=new Audio(url); this._va.play(); btn.textContent='⏸';
+  this._va.onended=()=>btn.textContent='▶'; };
 Chat.deleteMsg=async function(id){ DB.messages=DB.messages.filter(x=>x.id!==id); save(); this.renderThread();
   if(sb) try{ await sb.from('messages').delete().eq('id',id); }catch(e){}
   toast('Message unsend ho gaya.'); };
