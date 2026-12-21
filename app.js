@@ -886,7 +886,8 @@ const Lyra = {
     this.push('Namaste! Main Lyra hu, VYRO ki support assistant. 🙏\n'+
       'Account, video upload, follow, message request, story, settings ya caption — jis cheez me dikkat ho, upar wala button dabao ya apni problem likh do. Main step-by-step guide kar dungi.',false); },
   push(text, mine){ const box=$('lyraMessages');
-    box.innerHTML+=`<div class="msg ${mine?'me':''}">${mine?'':`<small>✦ Lyra — Support</small>`}${esc(text)}</div>`;
+    const img=text.match(/https:\/\/image\.pollinations\.ai\/\S+/);
+    box.innerHTML+=`<div class="msg ${mine?'me':''}">${mine?'':`<small>✦ Lyra</small>`}${esc(text.replace(img?img[0]:'',''))}${img?`<img src="${img[0]}" style="max-width:100%;border-radius:14px;margin-top:.5rem" alt="Lyra image">`:''}</div>`;
     box.scrollTop=box.scrollHeight; },
   topic(key){ this.greet(); const t=LYRA_KB[key]; if(!t) return;
     this.push(t.title,false); this.push(t.body,false);
@@ -932,6 +933,9 @@ const Lyra = {
     if(s.includes('code')||s.includes('website')) return 'Code bana dungi. Batao kya chahiye — website, button, form, ya kuch aur? Example: "login page ka HTML code do" likho.';
     if(s.includes('html')) return 'Ye raha simple HTML page:\n<!DOCTYPE html>\n<html><head><title>Meri Site</title></head>\n<body><h1>Hello!</h1></body></html>\nAur bada chahiye to batao kya-kya ho usme.';
     if(s.includes('idea')) return 'Reel idea: pehle 1 second me bada hook likho, phir 3 step dikhao, end me "follow kar lo" bolo. Topic batao, poori script bana dungi.';
+    if(s.includes('image')||s.includes('photo bana')||s.includes('tasveer')){
+      const prompt=q.replace(/image|photo|tasveer|bana|banao|generate|kar|karo|do/gi,'').trim()||'beautiful nature';
+      return 'Ye rahi tumhari image 🎨\nhttps://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width=1024&height=1024'; }
     if(s.includes('caption')) return 'Caption ke liye topic likho, main caption + hashtag bana dungi.';
     if(s.includes('vyro')) return 'VYRO tumhari apni social website hai — reels, stories, messages, music, calling, sab ek jagah. Koi dikkat ho to batao, step-by-step bata dungi.';
     if(s.includes('reel')) return 'Reel ke liye: Create tab se video upload karo, Music page se gaana chuno, caption me hook pehle line me likho. Topic batao, script bana dungi.';
@@ -980,7 +984,10 @@ const Lyra = {
   speakLast(loop){ const msgs=$('lyraMessages').querySelectorAll('.msg:not(.me)');
     const last=msgs[msgs.length-1]; if(!last||!window.speechSynthesis) return;
     const u=new SpeechSynthesisUtterance(last.textContent.replace('✦ Lyra — Support',''));
-    u.lang='hi-IN';
+    u.lang='hi-IN'; u.rate=0.95; u.pitch=1.05;
+    const vs=speechSynthesis.getVoices();
+    const hv=vs.find(v=>v.lang.startsWith('hi')&&/female|zira|kalpana|swara/i.test(v.name))||vs.find(v=>v.lang.startsWith('hi'));
+    if(hv) u.voice=hv;
     if(loop&&this.voiceOn) u.onend=()=>this.listen();
     speechSynthesis.cancel(); speechSynthesis.speak(u); },
   caption(){ const topic=($('captionTopic').value||'').trim()||'naya video';
