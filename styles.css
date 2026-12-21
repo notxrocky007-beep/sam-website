@@ -354,3 +354,4 @@ body{background:#000}
 .story-ring{border:3px solid transparent;background:linear-gradient(#000,#000) padding-box,linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7) border-box}
 .msg{font-size:1.05rem;padding:.7rem 1rem;border-radius:24px;background:#262626}
 .msg.me{background:#7c3aed}
+.msg{width:fit-content;max-width:75%}
