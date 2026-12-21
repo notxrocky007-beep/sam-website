@@ -444,3 +444,4 @@ img{loading:lazy}
 .story-text-overlay{position:absolute;left:0;right:0;top:45%;text-align:center;color:#fff;font-size:28px;font-weight:700;text-shadow:0 2px 8px #000}
 .filter-row{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
 .filter-row button{background:#26292e;color:#fff;border:0;border-radius:99px;padding:8px 14px;white-space:nowrap}
+.story-text-overlay{font-family:Georgia,serif;letter-spacing:1px;background:linear-gradient(90deg,#fff,#c9a7ff);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 2px 8px #000)}
