@@ -349,3 +349,6 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 .voice-note{display:flex;align-items:center;gap:.6rem;min-width:210px}
 .voice-play{background:none;border:none;color:#fff;font-size:1.15rem;cursor:pointer}
 .wave{letter-spacing:2px;opacity:.85;font-size:.8rem}
+body{background:#000}
+.bottom-nav{border-radius:28px;margin:0 12px 10px;background:#111}
+.story-ring{border:3px solid transparent;background:linear-gradient(#000,#000) padding-box,linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7) border-box}
