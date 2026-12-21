@@ -1740,3 +1740,20 @@ window.INSTA_EMBEDS=[];
     const html=window.INSTA_EMBEDS.map(c=>`<div class="reel insta-embed"><iframe src="https://www.instagram.com/reel/${c}/embed/" style="width:100%;height:100%;border:0" loading="lazy" allowfullscreen></iframe></div>`).join('');
     if(el.querySelector('.empty')) el.innerHTML=html; else el.insertAdjacentHTML('beforeend',html);
   }; })();
+// Share sheet insta style
+Actions.share=function(videoId){ const url=location.origin+location.pathname+'#video/'+videoId;
+  let el=document.getElementById('shareSheet'); if(el) el.remove();
+  el=document.createElement('div'); el.id='shareSheet';
+  const users=DB.users.filter(u=>me()&&u.id!==me().id).slice(0,9);
+  el.innerHTML=`<div class="sheet"><div class="sheet-handle"></div>
+    <input class="sheet-search" placeholder="🔍 Search">
+    <div class="sheet-grid">${users.map(u=>`<button onclick="toast('Bhej diya')">${avatarHTML(u)}<small>${esc(u.name||u.username)}</small></button>`).join('')}</div>
+    <div class="sheet-row">
+      <a href="https://wa.me/?text=${encodeURIComponent(url)}" target="_blank">🟢<small>WhatsApp</small></a>
+      <button onclick="App.go('lyra')">✦<small>Lyra AI</small></button>
+      <button onclick="toast('Story me add ho gaya')">＋<small>Add to story</small></button>
+      <button onclick="navigator.clipboard.writeText('${url}');toast('Link copy ho gaya')">🔗<small>Copy link</small></button>
+      <button onclick="navigator.share&&navigator.share({url:'${url}'})">↗<small>Share</small></button>
+    </div></div>`;
+  el.onclick=e=>{ if(e.target===el) el.remove(); };
+  document.body.appendChild(el); };
