@@ -393,14 +393,14 @@ const Feed = { tab:'foryou', limit:10,
     el.innerHTML=page.map(v=>{ const u=userById(v.user_id);
       return `<article class="post-card">
         <div class="post-head"><button class="avatar" style="border:none;background:none;padding:0" onclick="Profile.open('${v.user_id}')">${avatarHTML(u)}</button>
-          <div><strong>@${esc(u?u.username:'unknown')}</strong>${badges(u)}<br>
-          <span class="muted small">${esc(v.title||'')}</span></div></div>
+          <div><strong>${esc(u?u.username:'unknown')}</strong>${badges(u)}</div></div>
         <div style="position:relative" ondblclick="Actions.doubleTap(this,'${v.id}')">
         ${v.media_type==='photo'||v.media_type==='carousel'
           ? `<div class="carousel">${(v.images||[v.url]).map(src=>`<img loading="lazy" src="${esc(src)}" alt="post">`).join('')}</div>`
           : `<video class="post-media" src="${esc(v.url)}" ${v.thumbnail?`poster="${esc(v.thumbnail)}"`:''} controls playsinline preload="metadata"></video>`}
-        </div><p class="muted small">Double-tap = like ❤️</p>
-        ${actionBar(v)}</article>`; }).join('')
+        </div>
+        ${actionBar(v)}
+        <p class="post-caption"><strong>${esc(u?u.username:'')}</strong> ${esc(v.title||'')}</p></article>`; }).join('')
       + (list.length>this.limit?`<button class="btn btn-ghost" onclick="Feed.more()">Aur load karo (pagination)</button>`:''); } };
 const Reels = { soundOn:false, observer:null,
   toggleSound(from){ const reel=from.closest('.reel'); const v=reel&&reel.querySelector('video'); if(!v) return;
@@ -530,11 +530,8 @@ const Profile = {
       </div>
       <div class="insta-highlights">
         ${isMe?`<button class="story" onclick="document.getElementById('storyFile').click()"><div class="story-ring"><div class="avatar-fallback">+</div></div><span>New</span></button>`:''}
-        <button class="story" onclick="Profile.showQR('${u.id}')"><div class="story-ring"><div class="avatar-fallback">▦</div></div><span>QR</span></button>
-        ${isMe?`<button class="story" onclick="App.go('dashboard')"><div class="story-ring"><div class="avatar-fallback">📊</div></div><span>Dashboard</span></button>
-        <button class="story" onclick="Profile.togglePrivate()"><div class="story-ring"><div class="avatar-fallback">${u.is_private?'🔒':'🌐'}</div></div><span>${u.is_private?'Private':'Public'}</span></button>`:''}
       </div></div>
-      <div class="tabs" style="margin-top:1rem">${(isMe?['Posts','Reels','Tagged','Saved','Pinned','Highlights']:['Posts','Reels','Tagged','Highlights']).map((t,i)=>
+      <div class="tabs" style="margin-top:1rem">${['Posts','Reels','Tagged'].map((t,i)=>
         `<button class="tab ${Profile.tab===t?'active':''}" onclick="Profile.setTab('${t}')">${t}</button>`).join('')}</div>
       <div class="grid">${Profile.tabList(u,myVideos).length?Profile.tabList(u,myVideos).map(v=>v.media_type==='photo'||v.media_type==='carousel'?`<img loading="lazy" src="${esc((v.images||[v.url])[0])}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px" alt="">`:`<video src="${esc(v.url)}" preload="metadata" muted playsinline title="${esc(v.title)}"></video>`).join(''):''}
       ${Profile.tabList(u,myVideos).length?'':`<div class="empty" style="grid-column:1/-1">Is tab me abhi kuch nahi hai.</div>`}</div>`; },
