@@ -1344,7 +1344,7 @@ const Music = {
   async load(){
     if(this.loading) return; this.loading=true;
     const status=$('musicStatus'), list=$('musicList');
-    status.textContent='Gaane dhoondh raha hoon…'; list.innerHTML='<div class="skeleton"></div>';
+    status.textContent=''; list.innerHTML='<div class="skeleton"></div>';
     const q=this.query;
     const jobs={
       jamendo:()=>this.fromJamendo(q), openverse:()=>this.fromOpenverse(q),
@@ -1659,5 +1659,5 @@ window.addEventListener('popstate',()=>{ history.pushState({vyro:1},'');
 setInterval(async()=>{ try{ if(sb&&me()) await sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',me().id); }catch(e){} },30000);
 Stories.archive=function(){ const mine=DB.stories.filter(s=>s.user_id===me().id); toast(mine.length?mine.length+' purani story hai':'Purani story nahi hai'); };
 
-Chat.showRequests=function(){ const el=document.getElementById('chatRequests'); if(el){el.style.display='block';el.scrollIntoView();} toast('Message requests'); };
+Chat.showRequests=function(){ const el=document.getElementById('chatRequests'); if(el){el.style.display='block';el.scrollIntoView();} ; };
 Music.open=function(){ App.go('music'); };
