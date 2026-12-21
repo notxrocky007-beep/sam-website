@@ -669,6 +669,7 @@ const Chat = { activeId:null,
       if(m.media_url){ const seen=m.seen_by||[]; const myViews=seen.filter(id=>id===me().id).length;
         if(!mine&&m.view_limit>0&&myViews>=m.view_limit) inner=`<em class="muted">👁️ Media expire ho gaya (view limit khatam)</em>`;
         else inner=(m.media_type==='video'?`<video src="${esc(m.media_url)}" controls playsinline></video>`
+          :m.media_type==='audio'?`<audio src="${esc(m.media_url)}" controls></audio>`
                                            :`<img src="${esc(m.media_url)}" alt="photo">`)
           +(m.view_limit>0?`<small>👁️ View ${m.view_limit===1?'once':'twice'}${mine?'':' — khulne par count hoga'}</small>`:'');
         if(!mine&&m.view_limit>0&&myViews<m.view_limit){ m.seen_by=[...seen,me().id]; save(); } }
@@ -679,10 +680,18 @@ const Chat = { activeId:null,
           <button onclick="Chat.reactMsg('${m.id}')">❤️ React</button>
           <button onclick="Chat.replyMsg('${m.id}')">↩ Reply</button>
           <button onclick="Chat.forwardMsg('${m.id}')">↪ Forward</button>
-          ${mine?`<button onclick="Chat.deleteMsg('${m.id}')">🗑 Delete</button>`:''}
+          <button onclick="Chat.copyMsg('${m.id}')">📋 Copy</button>
+          <button onclick="Chat.pinMsg('${m.id}')">📌 Pin</button>
+          ${mine?`<button onclick="Chat.editMsg('${m.id}')">✏️ Edit</button><button onclick="Chat.deleteMsg('${m.id}')">🗑 Unsend</button>`:''}
           <button onclick="Chat.reportMsg('${m.id}')">🚩</button>
         </div><small>${mine?(m.read?'✓✓ Read':'✓ Sent'):''}</small></div>`; }).join('')
       :`<p class="muted center">Pehla message bhejo 👋</p>`;
+    const pinned=msgs.filter(m=>m.pinned);
+    const pb=$('pinnedBox'); if(pb) pb.innerHTML=pinned.length?`<div class="request-card">📌 ${esc(pinned[pinned.length-1].body||'Pinned media')}</div>`:'';
+    const er=$('emojiRow'); if(er) er.innerHTML=['😀','😂','❤️','🔥','👍','😮','😢','🎉'].map(e=>
+      `<button class="action-btn" onclick="Chat.sendEmoji('${e}')">${e}</button>`).join('');
+    const sr=$('smartReplies'); if(sr) sr.innerHTML=['👍 Thik hai','😂 Haha','Kal baat karte hain','Bhej do'].map(t=>
+      `<button class="action-btn" onclick="Chat.quick('${t}')">${t}</button>`).join('');
     const box=$('threadMessages'); box.scrollTop=box.scrollHeight;
     const head=$('threadTitle'); if(head&&this.activeId){ const c=DB.conversations.find(x=>x.id===this.activeId);
       head.textContent=(c?this.convTitle(c):'')+' • online status Supabase Realtime ke baad live hoga'; } },
@@ -1020,6 +1029,29 @@ Chat.deleteMsg=function(id){ DB.messages=DB.messages.filter(x=>x.id!==id); save(
 Chat.reportMsg=function(id){ (DB.reports=DB.reports||[]).push({id:uid(),message_id:id,by:me().id,reason:'chat report',created_at:Date.now()});
   save(); toast('Report owner ko bhej di 🚩'); };
 Chat.searchMsgs=function(q){ return DB.messages.filter(m=>(m.body||'').toLowerCase().includes(String(q).toLowerCase())); };
+Chat.copyMsg=function(id){ const m=DB.messages.find(x=>x.id===id);
+  if(m&&navigator.clipboard) navigator.clipboard.writeText(m.body||''); toast('Copy ho gaya 📋'); };
+Chat.editMsg=function(id){ const m=DB.messages.find(x=>x.id===id); if(!m) return;
+  const t=prompt('Message edit karo:',m.body||''); if(t===null) return;
+  m.body=t; save(); this.renderThread();
+  if(sb) sb.from('messages').update({body:t}).eq('id',id).then(()=>{}); };
+Chat.pinMsg=function(id){ const m=DB.messages.find(x=>x.id===id); if(!m) return;
+  m.pinned=!m.pinned; save(); this.renderThread(); toast(m.pinned?'Pin ho gaya 📌':'Pin hat gaya.'); };
+Chat.sendEmoji=function(e){ const conv=DB.conversations.find(c=>c.id===this.activeId);
+  if(conv) this.deliver(conv,{body:e,view_limit:0}); };
+Chat.quick=function(t){ const conv=DB.conversations.find(c=>c.id===this.activeId);
+  if(conv) this.deliver(conv,{body:t,view_limit:0}); };
+Chat.voiceNote=async function(){ const conv=DB.conversations.find(c=>c.id===this.activeId); if(!conv) return;
+  try{ const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const rec=new MediaRecorder(stream); const chunks=[];
+    rec.ondataavailable=e=>chunks.push(e.data);
+    rec.onstop=async()=>{ stream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(chunks,{type:'audio/webm'});
+      const url=await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(blob); });
+      this.deliver(conv,{body:'🎙 Voice message',media_url:url,media_type:'audio',view_limit:0}); };
+    rec.start(); toast('🎙 Recording… 5 second me bhej dunga.');
+    setTimeout(()=>rec.state!=='inactive'&&rec.stop(),5000);
+  }catch(e){ toast('Mic permission nahi mili.'); } };
 /* Lyra creative tools — endpoint ho to AI, warna labeled local templates */
 Lyra.creative=async function(kind){ this.greet();
   const topic=prompt({ideas:'Kis topic par content ideas chahiye?',script:'Reel kis topic par hai?',
