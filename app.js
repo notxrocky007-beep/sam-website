@@ -93,9 +93,9 @@ const AuthUI = { mode:'login',
   tab(m){ this.mode=m;
     $('nameField').classList.toggle('hidden',m!=='signup');
     $('emailField').classList.toggle('hidden',m!=='signup');
-    $('authSubmit').textContent = m==='signup' ? 'Account banao' : 'Login karo';
-    $('authSwitchText').textContent = m==='signup' ? 'Pehle se account hai?' : 'Account nahi hai?';
-    $('authSwitchBtn').textContent = m==='signup' ? 'Login karo' : 'Account banao';
+    $('authSubmit').textContent = m==='signup' ? 'Create account' : 'Log in';
+    $('authSwitchText').textContent = m==='signup' ? 'Pehle se account hai?' : 'No account?';
+    $('authSwitchBtn').textContent = m==='signup' ? 'Log in' : 'Create account';
     $('authError').classList.add('hidden'); },
   toggle(){ this.tab(this.mode==='login' ? 'signup' : 'login'); } };
 function authErr(m){ const e=$('authError'); e.textContent=m; e.classList.remove('hidden'); }
@@ -228,7 +228,7 @@ const Stories = { list:[], idx:0,
   render(){ const row=$('storiesRow'); const m=me();
     const active = DB.stories.filter(s=>Date.now()-s.created_at < 24*3600*1000);
     let html = `<button class="story story-add" onclick="document.getElementById('storyFile').click()">
-      <div class="story-ring"><div class="avatar-fallback">+</div></div><span>Story lagao</span></button>`;
+      <div class="story-ring"><div class="avatar-fallback">+</div></div><span>Add story</span></button>`;
     const byUser={}; active.forEach(s=>{(byUser[s.user_id]=byUser[s.user_id]||[]).push(s);});
     Object.keys(byUser).forEach(uidx=>{ const u=userById(uidx); if(!u) return;
       html += `<button class="story" onclick="Stories.open('${uidx}')">
@@ -256,7 +256,7 @@ const Stories = { list:[], idx:0,
            <button class="btn btn-small btn-ghost" onclick="Stories.pickSong()">Gaana badlo</button>
            <button class="btn btn-small btn-ghost" onclick="Stories.removeSong()">Gaana hatado</button>
          </div>`
-      : `<button class="btn btn-gold btn-small" onclick="Stories.pickSong()">🎵 Gaana lagao (Music Hub)</button>
+      : `<button class="btn btn-gold btn-small" onclick="Stories.pickSong()">🎵 Add song (Music Hub)</button>
          <p class="muted small">Sirf copyright-free / licensed gaane milenge, credit ke saath.</p>`;
     $('storyComposer').classList.remove('hidden'); },
   pickSong(){ $('storyComposer').classList.add('hidden');
@@ -901,7 +901,7 @@ const LYRA_KB = {
     body:`Account banane / login ke steps:
 1) Pehli screen par "Sign Up" tab dabao.
 2) Naam, unique username (3-30 characters, sirf letters/numbers/dot/underscore) aur 6+ characters ka password bharo. Email optional hai.
-3) "Account banao" dabao — phir usi username + password se Login karo.
+3) "Create account" dabao — phir usi username + password se Log in.
 4) Email diya tha to username ki jagah email likh kar bhi login ho jayega.
 5) Google login tabhi chalega jab owner ne Supabase me Google OAuth setup kiya ho.
 
@@ -939,10 +939,10 @@ Fayda: jise tum follow karte ho use direct message jata hai; bina follow kiye me
 6) Group ke liye Chat tab me "+ Group banao", naam likho, kam se kam 2 members choose karo.` },
   story: { title:'⭕ Story help', keys:['story','stories','status'],
     body:`Story lagane ke steps:
-1) Home tab par sabse pehle wale "+" circle (Story lagao) ko dabao.
+1) Home tab par sabse pehle wale "+" circle (Add story) ko dabao.
 2) Gallery se photo ya video choose karo — preview khulega.
-3) Gaana lagana ho to "🎵 Gaana lagao" dabao, Music Hub se copyright-free gaana chuno aur "Use in story" dabao. Gaane ka naam + artist sticker story par dikhega. Ya pehle Music Hub se gaana chun kar bhi story laga sakte ho.
-4) "Story lagao" dabao. Story 24 ghante tak dikhegi, phir apne aap hat jayegi.
+3) Gaana lagana ho to "🎵 Add song" dabao, Music Hub se copyright-free gaana chuno aur "Use in story" dabao. Gaane ka naam + artist sticker story par dikhega. Ya pehle Music Hub se gaana chun kar bhi story laga sakte ho.
+4) "Add story" dabao. Story 24 ghante tak dikhegi, phir apne aap hat jayegi.
 5) Kisi ki story dekhne ke liye uske circle par tap karo; gaana apne aap bajega (na baje to "▶ Gaana chalao" dabao), 🔊 Mute button se band kar sakte ho. 🤍 Like se story like, "Agli →" se agli story.
 
 Problem ho to: photo max 15 MB, video max 100 MB rakho.` },
@@ -1023,7 +1023,7 @@ const Lyra = {
     if(s.includes('caption')) return 'Caption ke liye topic likho, main caption + hashtag bana dungi.';
     if(s.includes('vyro')) return 'VYRO tumhari apni social website hai — reels, stories, messages, music, calling, sab ek jagah. Koi dikkat ho to batao, step-by-step bata dungi.';
     if(s.includes('reel')) return 'Reel ke liye: Create tab se video upload karo, Music page se gaana chuno, caption me hook pehle line me likho. Topic batao, script bana dungi.';
-    if(s.includes('story')) return 'Story lagane ke liye Home par apni DP par + dabao, pic/video chuno, chaaho to gaana lagao, phir "Story lagao" dabao.';
+    if(s.includes('story')) return 'Story lagane ke liye Home par apni DP par + dabao, pic/video chuno, chaaho to gaana lagao, phir "Add story" dabao.';
     if(s.includes('message')||s.includes('chat')) return 'Message karne ke liye upar right corner wale ➤ icon par tap karo, dost ka naam chuno aur likho. Follow nahi kiya to message Request me jayega.';
     if(s.includes('follow')) return 'Follow karne ke liye Explore me username search karo, profile kholo aur Follow dabao.';
     if(s.includes('call')) return 'Call karne ke liye dost ki chat kholo, upar 📞 audio ya 🎥 video icon dabao.';
@@ -1044,7 +1044,7 @@ const Lyra = {
     if(m==='Voice') this.voiceIn(); $('lyraInput').focus(); },
   voiceOn:false,
   voiceChat(){ if(this.voiceOn){ this.voiceOn=false; speechSynthesis.cancel();
-      $('lyraVoiceBtn').textContent='🎙 Voice baat shuru karo'; return; }
+      $('lyraVoiceBtn').textContent='🎙 Start voice chat'; return; }
     this.voiceOn=true; $('lyraVoiceBtn').textContent='⏹ Voice band karo';
     this.greet(); this.listen(); },
   listen(){ if(!this.voiceOn) return;
@@ -1433,7 +1433,7 @@ const Music = {
     DB.storyAudio={...t, credit:this.credit(t)}; save();
     const p=$('musicPlayer'); if(p) p.pause();
     if(Stories.pending){ App.go('home'); Stories.renderComposer();
-      toast('🎵 Gaana story par lag gaya — ab "Story lagao" dabao.'); }
+      toast('🎵 Gaana story par lag gaya — ab "Add story" dabao.'); }
     else { App.go('home');
       toast('🎵 Gaana chuna: '+t.title+' — ab pic/video chuno, story par lagega.');
       document.getElementById('storyFile').click(); } },

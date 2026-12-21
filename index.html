@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-<script src="config.js?v=46"></script>
+<script src="config.js?v=47"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -53,7 +53,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
     <p class="tagline">Create. Connect. Explore. Dominate.</p>
 
     <form id="authForm" onsubmit="return Auth.submit(event)">
-      <label id="nameField" class="field hidden">Poora naam
+      <label id="nameField" class="field hidden">Full name
         <input id="authName" type="text" autocomplete="name" placeholder="Tumhara naam">
       </label>
       <label class="field">Username
@@ -66,16 +66,16 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
         <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password">
       </label>
       <p id="authError" class="error hidden"></p>
-      <button id="authSubmit" class="btn btn-gold" type="submit">Login karo</button>
+      <button id="authSubmit" class="btn btn-gold" type="submit">Log in</button>
     </form>
 
     <div class="or"><span>ya</span></div>
     <button class="btn btn-google" onclick="Auth.google()">
-      <span class="g-mark">G</span> Google se login karo
+      <span class="g-mark">G</span> Log in with Google
     </button>
 
-    <p class="auth-switch"><span id="authSwitchText">Account nahi hai?</span>
-      <button type="button" class="link-btn" id="authSwitchBtn" onclick="AuthUI.toggle()">Account banao</button>
+    <p class="auth-switch"><span id="authSwitchText">No account?</span>
+      <button type="button" class="link-btn" id="authSwitchBtn" onclick="AuthUI.toggle()">Create account</button>
     </p>
   </div>
 </section>
@@ -163,7 +163,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
           <input type="text" id="chatInput" placeholder="Message..." onkeydown="if(event.key==='Enter')Chat.sendText()">
           <button class="icon-btn" onclick="Chat.voiceNote()" title="Voice message">🎙</button>
           <label class="icon-btn" title="Gallery">🖼<input type="file" accept="image/*,video/*" class="hidden" onchange="Chat.sendMedia(this.files[0])"></label>
-          <button class="icon-btn" onclick="Chat.sendText()" title="Bhejo">➤</button>
+          <button class="icon-btn" onclick="Chat.sendText()" title="Send">➤</button>
           <select id="viewLimit" title="View limit" class="hidden">
             <option value="0">Normal</option><option value="1">View once</option><option value="2">View twice</option>
           </select>
@@ -210,7 +210,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
     <section id="view-lyra" class="view hidden">
       <div class="lyra-hero">
         <div class="lyra-orb" id="lyraOrb">✦</div>
-        <div><button class="btn btn-gold btn-small" id="lyraVoiceBtn" onclick="Lyra.voiceChat()">🎙 Voice baat shuru karo</button></div>
+        <div><button class="btn btn-gold btn-small" id="lyraVoiceBtn" onclick="Lyra.voiceChat()">🎙 Start voice chat</button></div>
         <h2>LYRA AI</h2>
         <p class="muted small" id="lyraWelcome">Namaste! Main Lyra hu, tumhari personal AI.</p>
         <p class="muted small" id="lyraStatus"></p>
@@ -245,10 +245,10 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       </div>
       <div id="lyraMessages" class="thread-messages lyra-box"></div>
       <div class="composer">
-        <input type="text" id="lyraInput" placeholder="Kuch bhi puchho — Hindi, English, Hinglish…" onkeydown="if(event.key==='Enter')Lyra.send()">
+        <input type="text" id="lyraInput" placeholder="Ask anything — Hindi, English, Hinglish…" onkeydown="if(event.key==='Enter')Lyra.send()">
         <button class="icon-btn" onclick="Lyra.voiceIn()" title="Bol kar puchho">🎙</button>
         <button class="icon-btn" onclick="Lyra.speakLast()" title="Jawab suno">🔊</button>
-        <button class="btn btn-gold btn-small" onclick="Lyra.send()">Bhejo</button>
+        <button class="btn btn-gold btn-small" onclick="Lyra.send()">Send</button>
       </div>
       <input type="hidden" id="captionTopic"><pre id="captionOut" class="hidden"></pre>
     </section>
@@ -298,13 +298,13 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 <!-- ============ MODALS / DRAWERS ============ -->
 <div id="storyComposer" class="modal hidden">
   <div class="modal-card story-card">
-    <div class="row-between"><strong>⭕ Story lagao</strong>
+    <div class="row-between"><strong>⭕ Add story</strong>
       <button class="icon-btn" onclick="Stories.cancelComposer()">✕</button></div>
     <div id="storyComposerMedia" class="story-media"></div>
     <div id="storyComposerSong"></div>
     <div class="row-between">
       <button class="btn btn-ghost btn-small" onclick="Stories.cancelComposer()">Cancel</button>
-      <button class="btn btn-gold btn-small" onclick="Stories.publish()">Story lagao</button>
+      <button class="btn btn-gold btn-small" onclick="Stories.publish()">Add story</button>
     </div>
     <p class="muted small">Story 24 ghante dikhegi. Gaana Music Hub ke copyright-free / licensed sources se hi lagega, naam + artist credit sticker par dikhega.</p>
   </div>
@@ -339,7 +339,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <button class="action-btn" onclick="Stories.question()">❓ Question</button>
     </div>
     <div class="composer"><input type="text" id="storyReply" placeholder="Story par reply karo…">
-      <button class="btn btn-gold btn-small" onclick="Stories.reply()">Bhejo</button></div>
+      <button class="btn btn-gold btn-small" onclick="Stories.reply()">Send</button></div>
     <p class="muted small">Close Friends / Highlights / privacy: profile se manage hote hain (local preview me list isi browser me; permanent ke liye Supabase schema ready hai).</p>
     <div class="row-between" style="display:none">
     </div>
@@ -452,7 +452,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=46"></script>
-<script src="app.js?v=46"></script>
+<script src="tools.js?v=47"></script>
+<script src="app.js?v=47"></script>
 </body>
 </html>
