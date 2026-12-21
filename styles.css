@@ -397,3 +397,12 @@ img{loading:lazy}
 #reqPage{padding-bottom:110px}
 .post-caption{padding:2px 12px 12px;margin:0}
 .post-actions{padding:8px 12px 2px}
+#chatThread{background:#000}
+#chatThread .composer{background:#26292e;border-radius:999px;margin:10px;padding:6px 8px;display:flex;align-items:center;gap:4px;border:0}
+#chatThread .composer input[type=text]{background:transparent;border:0;color:#fff;flex:1;outline:none;font-size:16px}
+#chatThread .cam-btn{background:#5b5bd6;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 38px}
+#chatThread .icon-btn{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;padding:6px}
+#chatThread .call-btns .icon-btn{font-size:22px}
+.msg{border-radius:22px;padding:9px 14px;width:fit-content;max-width:72%;margin:2px 12px;background:#26292e;color:#fff}
+.msg.me{background:linear-gradient(135deg,#7c3aed,#a855f7);margin-left:auto}
+.thread-messages{display:flex;flex-direction:column}
