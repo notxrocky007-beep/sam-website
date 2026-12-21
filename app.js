@@ -1759,3 +1759,5 @@ Actions.share=function(videoId){ const url=location.origin+location.pathname+'#v
   document.body.appendChild(el); };
 Stories.addText=function(){ const t=prompt('Text likho'); if(t) document.getElementById('storyTextOverlay').textContent=t; };
 Stories.filter=function(f){ const m=document.querySelector('#storyComposerMedia img,#storyComposerMedia video'); if(m) m.style.filter=f; };
+// Spotify embed (official player)
+window.SpotifyEmbed=function(trackId){ return `<iframe src="https://open.spotify.com/embed/track/${trackId}" width="100%" height="80" frameborder="0" allow="encrypted-media" loading="lazy"></iframe>`; };
