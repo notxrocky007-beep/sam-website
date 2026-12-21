@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-<script src="config.js?v=33"></script>
+<script src="config.js?v=34"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -210,7 +210,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
         <h2>LYRA AI</h2>
         <p class="muted small" id="lyraWelcome">Namaste! Main Lyra hu, tumhari personal AI.</p>
         <p class="muted small" id="lyraStatus"></p>
-        <div class="lyra-modes">
+        <div class="lyra-modes hidden">
           <button onclick="Lyra.mode('Brain')">🧠 Brain</button>
           <button onclick="Lyra.mode('Code')">💻 Code</button>
           <button onclick="Lyra.mode('Voice')">🎙 Voice</button>
@@ -219,14 +219,14 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
           <button onclick="Lyra.mode('Vision')">👁 Vision</button>
           <button onclick="Lyra.mode('Agent')">🤖 Agent</button>
         </div>
-        <div class="lyra-cards">
+        <div class="lyra-cards hidden">
           <div>🧠<strong>Samajhdar jawab</strong><span>Hindi • English • Hinglish</span></div>
           <div>💻<strong>Code help</strong><span>Website • app • debug</span></div>
           <div>🎬<strong>Reel studio</strong><span>Script • caption • ideas</span></div>
           <div>🎙<strong>Voice chat</strong><span>Bolo, suno, kaam karo</span></div>
         </div>
       </div>
-      <div class="quick-help" aria-label="Quick help">
+      <div class="quick-help hidden" aria-label="Quick help">
         <button class="action-btn" onclick="Lyra.topic('account')">👤 Account</button>
         <button class="action-btn" onclick="Lyra.topic('video')">🎬 Video upload</button>
         <button class="action-btn" onclick="Lyra.topic('follow')">➕ Follow</button>
@@ -436,7 +436,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="tools.js?v=34"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>
