@@ -1658,3 +1658,5 @@ window.addEventListener('popstate',()=>{ history.pushState({vyro:1},'');
   if(typeof Nav!=='undefined') Nav.go('home'); });
 setInterval(async()=>{ try{ if(sb&&me()) await sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',me().id); }catch(e){} },30000);
 Stories.archive=function(){ const mine=DB.stories.filter(s=>s.user_id===me().id); toast(mine.length?mine.length+' purani story hai':'Purani story nahi hai'); };
+
+Chat.showRequests=function(){ const el=document.getElementById('chatRequests'); if(el){el.style.display='block';el.scrollIntoView();} toast('Message requests'); };
