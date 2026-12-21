@@ -916,9 +916,25 @@ const Lyra = {
     if(s.includes('naam')||s.includes('kon ho')||s.includes('kaun ho')) return 'Mera naam Lyra hai, VYRO ki AI assistant. Har cheez me help karungi — sawal, caption, script, ideas, ya app ki dikkat.';
     if(s.includes('thank')||s.includes('shukriya')||s.includes('dhanyavad')) return 'Welcome bhai 😊 Aur kuch chahiye to bas likh do.';
     if(s.includes('joke')||s.includes('hasao')) return 'Ek chhota sa joke — WiFi ne phone se kaha: "Tum bina mere adhoore ho", phone bola: "Aur tum bina password ke khule ho!" 😄';
+    const math=s.match(/([\d.]+)\s*([+\-*/x])\s*([\d.]+)/);
+    if(math){ const a=+math[1],b=+math[3],op=math[2];
+      const r=op==='+'?a+b:op==='-'?a-b:op==='/'?(b?a/b:'∞'):a*b;
+      return `${a} ${op} ${b} = ${r}`; }
+    if(s.includes('code')||s.includes('website')) return 'Code bana dungi. Batao kya chahiye — website, button, form, ya kuch aur? Example: "login page ka HTML code do" likho.';
+    if(s.includes('html')) return 'Ye raha simple HTML page:\n<!DOCTYPE html>\n<html><head><title>Meri Site</title></head>\n<body><h1>Hello!</h1></body></html>\nAur bada chahiye to batao kya-kya ho usme.';
     if(s.includes('idea')) return 'Reel idea: pehle 1 second me bada hook likho, phir 3 step dikhao, end me "follow kar lo" bolo. Topic batao, poori script bana dungi.';
     if(s.includes('caption')) return 'Caption ke liye topic likho, main caption + hashtag bana dungi. Neeche Caption wala box bhi hai.';
     return `"${q}" — samajh gayi. Is par main ye kahungi: thoda aur detail batao to main sahi jawab dungi. VYRO ki dikkat ho to step-by-step guide kar dungi, caption/script/idea chahiye to topic likh do. ✦`; },
+  voiceIn(){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR) return toast('Is browser me voice typing nahi hai.');
+    const r=new SR(); r.lang='hi-IN';
+    r.onresult=e=>{ $('lyraInput').value=e.results[0][0].transcript; this.send(); };
+    r.onerror=()=>toast('Voice sunai nahi di, dobara try karo.');
+    r.start(); toast('🎙 Bolo…'); },
+  speakLast(){ const msgs=$('lyraMessages').querySelectorAll('.msg:not(.me)');
+    const last=msgs[msgs.length-1]; if(!last||!window.speechSynthesis) return;
+    const u=new SpeechSynthesisUtterance(last.textContent.replace('✦ Lyra — Support',''));
+    u.lang='hi-IN'; speechSynthesis.cancel(); speechSynthesis.speak(u); },
   caption(){ const topic=($('captionTopic').value||'').trim()||'naya video';
     const words=topic.toLowerCase().replace(/[^a-z0-9\s]/g,'').split(/\s+/).filter(Boolean);
     const tags=[...new Set([...words.map(w=>'#'+w),'#SamSocialStudio','#a8viiiiix','#reels','#viral','#trending'])].join(' ');
