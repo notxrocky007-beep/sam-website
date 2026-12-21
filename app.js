@@ -1733,7 +1733,7 @@ Chat.deleteAllSpam=function(){ if(!confirm('Saari spam requests delete kar dein?
   (DB.requests||[]).forEach(r=>{if(me()&&String(r.to_id)===String(me().id)&&r.status==='spam')r.status='declined';});
   save(); Chat.showSpam(); };
 // Instagram official embeds (owner wahi rehta hai)
-window.INSTA_EMBEDS=[];
+window.INSTA_EMBEDS=['DhOHMm3BOwI','DhOBD1WTu10','DhN6JqYAdow','DhN3tKnTDYH','DhN2aaOzev1','DhN1irWTHLg','DhN03LXqsgH','DhNzINzTioi'];
 (function(){ const orig=Reels.render.bind(Reels);
   Reels.render=function(keep){ orig(keep); const el=document.getElementById('reelsList'); if(!el) return;
     if(el.querySelector('.insta-embed')) return;
