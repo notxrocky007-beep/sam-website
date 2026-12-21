@@ -478,3 +478,4 @@ body{font-family:Inter,Roboto,system-ui,sans-serif}
 .note-dp .avatar,.note-dp img{width:110px!important;height:110px!important;border-radius:50%;object-fit:cover}
 .note-bubble-ed{margin-top:60px}
 .note-foot{margin-top:60px}
+body:has(#chatThread:not(.hidden)) .topbar{display:none}
