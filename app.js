@@ -115,7 +115,7 @@ const Auth = {
       if(password.length < 6) return authErr('Password kam se kam 6 characters ka rakho.'), false;
       if(AuthUI.mode==='signup'){
         if(!USERNAME_RE.test(username)) return authErr('Username 3-30 characters: sirf letters, numbers, dot ya underscore.'), false;
-        if(userByUsername(username)) return authErr('Ye username pehle se liya hua hai, dusra choose karo.'), false;
+        if(!sb && userByUsername(username)) return authErr('Ye username pehle se liya hua hai, dusra choose karo.'), false;
         if(sb){
           const { data, error } = await sb.auth.signUp({
             email: email || syntheticEmail(username), password,
