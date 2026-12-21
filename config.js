@@ -5,7 +5,7 @@
 window.SAM_CONFIG = {
   SUPABASE_URL: "https://bdravxywycokskmozebk.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_ZptNyeXBsnLhQ3BZaf0wTA_b7cTNyFN",   // publishable key
-  AI_ENDPOINT: "",         // Aliza AI backend endpoint, e.g. "https://YOUR-PROJECT.supabase.co/functions/v1/aliza" (POST {message} -> {reply})
+  AI_ENDPOINT: "https://bdravxywycokskmozebk.supabase.co/functions/v1/lyra-ai",         // Aliza AI backend endpoint, e.g. "https://YOUR-PROJECT.supabase.co/functions/v1/aliza" (POST {message} -> {reply})
   AI_API_KEY: "",          // SIRF public/anon-safe key ke liye. Asli secret AI key yahan MAT rakho — wo backend/Edge Function secret me rakho (README dekho).
   // ---- Music Hub (sirf licensed / CC music, copyright wala gaana nahi) ----
   JAMENDO_CLIENT_ID: "f6637e67",   // devportal.jamendo.com par free app bana kar client_id yahan bharo.
