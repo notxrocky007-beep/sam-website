@@ -26,14 +26,14 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-<script src="config.js?v=55"></script>
+<script src="config.js?v=56"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
   <svg viewBox="0 0 64 64" class="splash-logo"><rect width="64" height="64" rx="16" fill="#0a0a12"/><path d="M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z" fill="url(#vg)"/><defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
   <div class="splash-name">VYRO</div><div class="splash-tag">Create. Connect. Explore. Dominate.</div>
 </div>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('vyro_theme')||'dark'}catch(e){}
+<script>try{document.documentElement.dataset.theme='dark'}catch(e){}
 /* Splash session-check tak rehta hai (login flash band); app.js boot na ho to
    8 sec baad fallback: splash hatao, app na khula ho to login dikhao. */
 setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add('hide');
@@ -453,7 +453,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=55"></script>
-<script src="app.js?v=55"></script>
+<script src="tools.js?v=56"></script>
+<script src="app.js?v=56"></script>
 </body>
 </html>
