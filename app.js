@@ -234,7 +234,6 @@ const Stories = { list:[], idx:0,
       html += `<button class="story" onclick="Stories.open('${uidx}')">
         <div class="story-ring">${u.avatar?`<img src="${esc(u.avatar)}" alt="">`:`<div class="avatar-fallback">${esc((u.name||'?')[0])}</div>`}</div>
         <span>@${esc(u.username)}</span></button>`; });
-    if(!active.length) html += `<p class="muted small" style="align-self:center">Abhi koi story nahi hai. Pehli story tum lagao!</p>`;
     row.innerHTML=html; },
   pending:null, pendingUrl:'',
   /* Pic/video chunte hi composer khulta hai — wahi par Music Hub ka
