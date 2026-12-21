@@ -810,6 +810,8 @@ const Chat = { activeId:null,
       notify(id,'@'+me().username+' ka naya message 💬'));
     this.renderThread(); },
   sendText(){ const body=$('chatInput').value.trim(); if(!body||!this.activeId) return;
+    if(/(https?:\/\/\S+.*){3,}|free money|otp bhejo|password bhejo/i.test(body))
+      return toast('✦ Lyra ne spam roka.');
     const conv=DB.conversations.find(c=>c.id===this.activeId);
     $('chatInput').value=''; this.deliver(conv,{body,view_limit:0}); },
   async sendMedia(file, dataUrl){ const conv=DB.conversations.find(c=>c.id===this.activeId);
