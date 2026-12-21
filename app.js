@@ -1662,3 +1662,60 @@ Stories.archive=function(){ const mine=DB.stories.filter(s=>s.user_id===me().id)
 Chat.showRequests=function(){ const el=document.getElementById('chatRequests'); if(el){el.style.display='block';el.scrollIntoView();} ; };
 Music.open=function(){ App.go('music'); };
 Chat.showRequests=function(){ let d=document.getElementById('reqPage'); if(!d){d=document.createElement('div');d.id='reqPage';d.style.cssText='position:fixed;inset:0;background:#000;color:#fff;z-index:99;padding:20px';document.body.appendChild(d);} d.innerHTML='<button onclick="document.getElementById(\'reqPage\').remove()">←</button><h2>Message requests</h2><p>Spam</p><p>Requests older than 30 days aren\'t shown. See all</p>'; };
+
+Chat._reqAge=function(t){ if(!t) return ''; const d=Date.now()-new Date(t).getTime(); const days=Math.floor(d/864e5); if(days>=1) return ' · '+days+'d'; const h=Math.floor(d/36e5); return h>=1?' · '+h+'h':' · now'; };
+Chat.showRequests=function(){
+  let d=document.getElementById('reqPage'); if(d) d.remove();
+  d=document.createElement('div'); d.id='reqPage'; document.body.appendChild(d);
+  const reqs=(DB.requests||[]).filter(r=>me()&&String(r.to_id)===String(me().id)&&r.status==='pending');
+  const fresh=reqs.filter(r=>!r.created_at||Date.now()-new Date(r.created_at).getTime()<30*864e5);
+  const old=reqs.filter(r=>r.created_at&&Date.now()-new Date(r.created_at).getTime()>=30*864e5);
+  const row=r=>{ const u=userById(r.from_id); if(!u) return '';
+    return `<button class="req-row" onclick="Chat.openRequest('${r.id}')">${avatarHTML(u)}
+      <span class="grow"><strong>${esc(u.name||u.username)}</strong>
+      <span>Sent a message${Chat._reqAge(r.created_at)}</span></span></button>`; };
+  d.innerHTML=`<div class="req-top"><button onclick="document.getElementById('reqPage').remove()">←</button>
+    <h2>Message requests</h2><button class="req-edit" onclick="Chat.reqEdit()">Edit</button></div>
+    <p class="req-note">Open a request to see more info about who's messaging you. They won't know you've seen it until you accept. <b>Decide who can message you</b></p>
+    ${fresh.map(row).join('')}
+    <button class="req-row req-spam" onclick="Chat.showSpam()"><span class="avatar">⛔</span>
+      <span class="grow"><strong>Spam</strong></span><span>›</span></button>
+    <p class="req-old">Requests older than 30 days aren't shown. <b onclick="Chat.showOldRequests()" style="cursor:pointer">See all</b></p>
+    ${old.length?`<div id="reqOld" style="display:none">${old.map(row).join('')}</div>`:''}
+    <button class="req-deleteall" onclick="Chat.deleteAllRequests()">Delete all</button>`;
+};
+Chat.showOldRequests=function(){ const el=document.getElementById('reqOld'); if(el) el.style.display='block'; };
+Chat.reqEdit=function(){ toast('Edit: request par tap karke Block, Delete ya Accept karo.'); };
+Chat.showSpam=function(){ toast('Spam requests yahan aayengi.'); };
+Chat.deleteAllRequests=function(){ if(!confirm('Saari message requests delete kar dein?')) return;
+  (DB.requests||[]).forEach(r=>{ if(me()&&String(r.to_id)===String(me().id)&&r.status==='pending') r.status='declined'; });
+  save(); Chat.showRequests(); if(Chat.renderList) Chat.renderList(); };
+Chat.openRequest=function(id){ const r=(DB.requests||[]).find(x=>String(x.id)===String(id)); if(!r) return;
+  const u=userById(r.from_id); if(!u) return;
+  const followers=(DB.follows||[]).filter(f=>String(f.following_id)===String(u.id)).length;
+  const posts=(DB.videos||[]).filter(v=>String(v.user_id)===String(u.id)).length;
+  const active=u.last_seen?(Date.now()-new Date(u.last_seen).getTime()<5*6e4?'Active now':'Active '+Chat._reqAge(u.last_seen).replace(' · ','')+' ago'):'';
+  let d=document.getElementById('reqPage'); if(!d){ Chat.showRequests(); d=document.getElementById('reqPage'); }
+  d.innerHTML=`<div class="req-top"><button onclick="Chat.showRequests()">←</button>
+    <h2>${esc(u.username)}</h2></div>
+    ${active?`<p class="req-note">${esc(active)}</p>`:''}
+    <div class="req-detail-head">${avatarHTML(u)}<h3>${esc(u.name||u.username)}</h3>
+    <p class="muted">${esc(u.username)} · VYRO</p>
+    <p class="muted"><b style="color:#fff">${followers}</b> followers · <b style="color:#fff">${posts}</b> posts</p>
+    <p class="muted">You don't follow each other on VYRO</p></div>
+    <div class="req-actions">
+      <button onclick="document.getElementById('reqPage').remove();Profile.render('${u.id}');App.go('profile')">View profile</button>
+      <button onclick="Follow.toggle('${u.id}');this.textContent='Following'">Follow</button></div>
+    ${r.preview?`<div class="req-msg">${esc(r.preview)}</div>`:''}
+    <p class="req-note" style="text-align:center">Accept message request from ${esc(u.name||u.username)}?</p>
+    <div class="req-actions">
+      <button class="req-block" onclick="Chat.blockRequest('${r.id}')">Block</button>
+      <button onclick="Chat.declineRequest('${r.id}');Chat.showRequests()">Delete</button>
+      <button class="req-accept" onclick="Chat.acceptRequest('${r.id}');document.getElementById('reqPage').remove()">Accept</button></div>`;
+};
+Chat.blockRequest=function(id){ const r=(DB.requests||[]).find(x=>String(x.id)===String(id)); if(!r) return;
+  DB.blocks=DB.blocks||[]; if(!DB.blocks.some(b=>String(b.blocked_id)===String(r.from_id)))
+    DB.blocks.push({blocker_id:me().id,blocked_id:r.from_id,created_at:Date.now()});
+  r.status='declined'; save();
+  if(sb) sb.from('blocks').insert({blocker_id:me().id,blocked_id:r.from_id}).then(()=>{},()=>{});
+  toast('Block kar diya.'); Chat.showRequests(); if(Chat.renderList) Chat.renderList(); };
