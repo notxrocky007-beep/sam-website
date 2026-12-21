@@ -453,3 +453,6 @@ img{loading:lazy}
 img,video{content-visibility:auto}
 body{font-family:Inter,Roboto,system-ui,sans-serif}
 .msg-bubble{font-size:15px;padding:8px 10px}
+#exploreBox .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+#exploreBox .grid img,#exploreBox .grid video{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:0}
+.search-box{width:100%;background:#26292e;border:0;border-radius:14px;padding:14px;color:#fff;margin:10px 0}
