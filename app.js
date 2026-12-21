@@ -932,7 +932,9 @@ const Lyra = {
       Code:'Code mode — batao kya banana hai, code likh dungi.',
       Voice:'Voice mode — 🎙 dabao aur bol kar puchho, 🔊 se jawab suno.',
       Research:'Research mode — topic batao, main jaankari ikatthi karke dungi. (Live web search ke liye AI API lagega.)',
-      Creative:'Creative mode — caption, reel script ya content idea, topic batao.'};
+      Creative:'Creative mode — caption, reel script ya content idea, topic batao.',
+      Vision:'Vision mode — photo samajhne ke liye AI API lagega, jodte hi ye chalega.',
+      Agent:'Agent mode — kaam batao, main step-by-step plan bana dungi.'};
     this.push('✦ LYRA '+m+' mode on. '+hints[m],false);
     if(m==='Voice') this.voiceIn(); $('lyraInput').focus(); },
   voiceIn(){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
