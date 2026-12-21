@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VYRO — Create. Connect. Explore. Dominate.</title>
+<meta name="description" content="VYRO — Create. Connect. Explore. Dominate. Sam @a8viiiiix ki existing website ka updated VYRO version.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VYRO">
+<meta property="og:title" content="VYRO — Create. Connect. Explore. Dominate.">
+<meta property="og:description" content="Reels, stories, chat aur creator tools — VYRO par aao.">
+<meta property="og:image" content="icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="VYRO — Create. Connect. Explore. Dominate.">
+<meta name="twitter:description" content="Reels, stories, chat aur creator tools — VYRO par aao.">
+<meta name="twitter:image" content="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VYRO">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0b12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2306060a'/%3E%3Cpath d='M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z' fill='%238b5cf6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="splash" class="splash" aria-hidden="true">
+  <svg viewBox="0 0 64 64" class="splash-logo"><rect width="64" height="64" rx="16" fill="#0a0a12"/><path d="M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z" fill="url(#vg)"/><defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
+  <div class="splash-name">VYRO</div><div class="splash-tag">Create. Connect. Explore. Dominate.</div>
+</div>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('vyro_theme')||'dark'}catch(e){}
+setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add('hide')},1100);</script>
+
+<div id="setupBanner" class="setup-banner hidden" role="alert">
+  ⚠️ <strong>Local Preview Mode:</strong> Supabase config nahi hai, isliye data sirf isi browser me save hoga — <strong>permanent nahi hai</strong>. Permanent data ke liye README ke steps se Supabase setup karke <code>config.js</code> me URL + anon key bharo.
+  <button class="banner-x" onclick="document.getElementById('setupBanner').classList.add('hidden')" aria-label="Band karo">✕</button>
+</div>
+
+<!-- ============ AUTH ============ -->
+<section id="authView" class="auth-view">
+  <div class="auth-card">
+    <svg viewBox="0 0 64 64" class="logo-svg" aria-label="VYRO logo"><rect width="64" height="64" rx="16" fill="#0a0a12"/><path d="M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z" fill="#8b5cf6"/></svg>
+    <h1 class="vyro-wordmark">VYRO</h1>
+    <p class="tagline">Create. Connect. Explore. Dominate.</p>
+
+    <form id="authForm" onsubmit="return Auth.submit(event)">
+      <label id="nameField" class="field hidden">Poora naam
+        <input id="authName" type="text" autocomplete="name" placeholder="Tumhara naam">
+      </label>
+      <label class="field">Username
+        <input id="authUsername" type="text" autocomplete="username" placeholder="Username ya email" pattern="[a-zA-Z0-9_.@]{3,60}">
+      </label>
+      <label id="emailField" class="field hidden">Email <span class="muted small">(optional)</span>
+        <input id="authEmail" type="email" autocomplete="email" placeholder="tumhara@email.com">
+      </label>
+      <label class="field">Password
+        <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password">
+      </label>
+      <p id="authError" class="error hidden"></p>
+      <button id="authSubmit" class="btn btn-gold" type="submit">Login karo</button>
+    </form>
+
+    <div class="or"><span>ya</span></div>
+    <button class="btn btn-google" onclick="Auth.google()">
+      <span class="g-mark">G</span> Google se login karo
+    </button>
+
+    <p class="auth-switch"><span id="authSwitchText">Account nahi hai?</span>
+      <button type="button" class="link-btn" id="authSwitchBtn" onclick="AuthUI.toggle()">Account banao</button>
+    </p>
+  </div>
+</section>
+
+<!-- ============ APP SHELL ============ -->
+<div id="appView" class="app hidden">
+  <header class="topbar">
+    <button class="brand" onclick="App.go('home')"><span class="logo-mark sm">V</span> VYRO</button>
+    <div class="top-actions">
+      <button class="icon-btn" onclick="App.go('chat')" aria-label="Messages">💬</button>
+      <button class="icon-btn" onclick="Theme.toggle()" aria-label="Dark/Light mode">◐</button>
+      <button class="icon-btn" onclick="App.go('notifications')" aria-label="Notifications">🔔<span id="notifBadge" class="badge hidden">0</span></button>
+      <button class="icon-btn" onclick="App.go('aliza')" aria-label="Aliza AI">✦</button>
+      <button class="icon-btn" onclick="App.go('settings')" aria-label="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HOME -->
+    <section id="view-home" class="view">
+      <div class="stories-row" id="storiesRow"></div>
+      <input type="file" id="storyFile" accept="image/*,video/*" class="hidden">
+      <div class="tabs feed-tabs"><button id="tabForYou" class="tab active" onclick="Feed.setTab('foryou')">For You</button>
+      <button id="tabFollowing" class="tab" onclick="Feed.setTab('following')">Following</button></div>
+      <div id="suggestedBox"></div>
+      <h2 class="section-title">Feed</h2>
+      <div id="feedList" class="feed"></div>
+    </section>
+
+    <!-- REELS -->
+    <section id="view-reels" class="view hidden">
+      <div id="reelsList" class="reels"></div>
+    </section>
+
+    <!-- VIDEOS -->
+    <section id="view-videos" class="view hidden">
+      <h2 class="section-title">Create</h2>
+      <div class="upload-card">
+        <h3>🎬 Video upload karo</h3>
+        <p class="muted small">Gallery se file choose karo (URL nahi chalega). MP4/WebM/MOV, max 100 MB.</p>
+        <input type="file" id="videoFile" accept="video/mp4,video/webm,video/quicktime">
+        <input type="text" id="videoTitle" placeholder="Title / caption likho… #hashtag bhi chalega" maxlength="200">
+        <label class="muted small">Thumbnail (optional, photo) <input type="file" id="videoThumb" accept="image/*"></label>
+        <label class="muted small">Photo / carousel post (1 ya zyada photo) <input type="file" id="photoFiles" accept="image/*" multiple></label>
+        <button class="btn btn-ghost" onclick="Posts.createPhoto()">Photo / Carousel post karo</button>
+        <p class="muted small">Editor: photo bhejne/post par crop • filter • text milta hai. Video trim/speed browser me preview-level hai (neeche). Auto-captions ke liye speech-to-text service (Whisper jaisi) backend par lagegi — dependency README me hai, fake claim nahi.</p>
+        <div class="editor-tools">
+          <button class="btn btn-small btn-ghost" onclick="VideoEditor.trim()">✂️ Trim (start/end sec)</button>
+          <button class="btn btn-small btn-ghost" onclick="VideoEditor.speed()">⏩ Speed</button>
+          <button class="btn btn-small btn-ghost" onclick="VideoEditor.text()">T Text overlay note</button>
+        </div>
+        <div class="progress hidden" id="uploadProgressWrap"><div id="uploadProgress" class="progress-bar"></div></div>
+        <p id="uploadStatus" class="muted small"></p>
+        <button class="btn btn-gold" onclick="Videos.upload()">Upload karo</button>
+        <div id="selectedAudioBox"></div>
+        <button class="btn btn-ghost" onclick="App.go('music')">🎵 Music Hub — reel ke liye licensed gaana chuno</button>
+      </div>
+      <div id="videosGrid" class="video-cards"></div>
+    </section>
+
+    <!-- CHAT -->
+    <section id="view-chat" class="view hidden">
+      <div class="row-between"><h2 class="section-title">Chat</h2>
+        <button class="btn btn-small btn-gold" onclick="Chat.openGroupModal()">+ Group banao</button></div>
+      <div id="chatRequests"></div>
+      <div id="chatList" class="chat-list"></div>
+      <h3 style="margin-top:1rem">📞 Call history</h3>
+      <div id="callHistory"></div>
+      <div id="chatThread" class="chat-thread hidden">
+        <div class="row-between thread-head">
+          <button class="btn btn-ghost btn-small" onclick="Chat.closeThread()">← Back</button>
+          <strong id="threadTitle"></strong>
+          <span class="call-btns">
+            <button class="icon-btn" onclick="Calls.start('audio')" aria-label="Audio call" title="Audio call">📞</button>
+            <button class="icon-btn" onclick="Calls.start('video')" aria-label="Video call" title="Video call">🎥</button>
+          </span>
+        </div>
+        <div id="threadMessages" class="thread-messages"></div>
+        <div class="composer">
+          <label class="icon-btn" title="Gallery se pic/video">📎
+            <input type="file" id="chatMedia" accept="image/*,video/*" class="hidden">
+          </label>
+          <select id="viewLimit" title="View limit">
+            <option value="0">Normal</option>
+            <option value="1">View once</option>
+            <option value="2">View twice</option>
+          </select>
+          <input type="text" id="chatInput" placeholder="Message likho…" onkeydown="if(event.key==='Enter')Chat.sendText()">
+          <button class="btn btn-gold btn-small" onclick="Chat.sendText()">Bhejo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MUSIC HUB -->
+    <section id="view-music" class="view hidden">
+      <h2 class="section-title">🎵 Music Hub</h2>
+      <p class="muted small">Sirf licensed / Creative Commons gaane — copyright wala gaana yahan nahi milega.
+        Har track par license aur artist credit dikhega, reel caption me credit zaroor rakho.</p>
+      <div class="tabs" id="musicSourceTabs"></div>
+      <div class="composer">
+        <input type="search" id="musicSearch" placeholder="Gaana / mood search karo, e.g. happy, travel, lofi…"
+          onkeydown="if(event.key==='Enter')Music.search()">
+        <button class="btn btn-gold btn-small" onclick="Music.search()">Search</button>
+      </div>
+      <div class="quick-help" id="musicChips"></div>
+      <div id="musicStatus" class="muted small"></div>
+      <div id="musicList"></div>
+      <audio id="musicPlayer" controls preload="none" class="music-player hidden"></audio>
+      <p class="muted small">Sources: Jamendo (CC tracks) • Openverse — Made with Openverse • Internet Archive (CC items) •
+        Pixabay Music aur Free Music Archive ke tracks owner download karke host karta hai (unka audio API nahi hai).</p>
+    </section>
+
+    <!-- SEARCH -->
+    <section id="view-search" class="view hidden">
+      <h2 class="section-title">Explore</h2><div id="exploreBox"></div>
+      <button class="btn btn-ghost" onclick="App.go('music')">🎵 Music Hub — trending licensed audio</button>
+      <h3>Users search karo</h3>
+      <input type="search" id="searchInput" class="search-box" placeholder="Username likho… exact match sabse upar aayega" oninput="Search.run(this.value)">
+      <div id="searchResults"></div>
+    </section>
+
+    <!-- NOTIFICATIONS -->
+    <section id="view-notifications" class="view hidden">
+      <h2 class="section-title">Notifications</h2>
+      <div id="notifList"></div>
+    </section>
+
+    <!-- ALIZA -->
+    <section id="view-aliza" class="view hidden">
+      <h2 class="section-title">✦ AI Creative Studio <span class="muted small">— Aliza support + creative help</span></h2>
+      <p class="muted small" id="alizaStatus"></p>
+      <div class="quick-help" aria-label="Quick help">
+        <button class="action-btn" onclick="Aliza.topic('account')">👤 Account</button>
+        <button class="action-btn" onclick="Aliza.topic('video')">🎬 Video upload</button>
+        <button class="action-btn" onclick="Aliza.topic('follow')">➕ Follow</button>
+        <button class="action-btn" onclick="Aliza.topic('request')">📩 Message request</button>
+        <button class="action-btn" onclick="Aliza.topic('story')">⭕ Story</button>
+        <button class="action-btn" onclick="Aliza.topic('settings')">⚙️ Settings</button>
+        <button class="action-btn" onclick="Aliza.topic('caption')">✍️ Caption/Hashtag</button>
+        <button class="action-btn" onclick="Aliza.creative('ideas')">💡 Content ideas</button>
+        <button class="action-btn" onclick="Aliza.creative('script')">🎬 Reel script</button>
+        <button class="action-btn" onclick="Aliza.creative('subtitles')">💬 Subtitles help</button>
+        <button class="action-btn" onclick="Aliza.creative('translation')">🌐 Translation</button>
+      </div>
+      <div id="alizaMessages" class="thread-messages aliza-box"></div>
+      <div class="composer">
+        <input type="text" id="alizaInput" placeholder="Apni problem likho, e.g. video upload nahi ho raha…" onkeydown="if(event.key==='Enter')Aliza.send()">
+        <button class="btn btn-gold btn-small" onclick="Aliza.send()">Bhejo</button>
+      </div>
+      <div class="upload-card">
+        <h3>Caption + Hashtag Generator <span class="chip">Local tool — AI nahi</span></h3>
+        <p class="muted small">Ye browser me hi chalta hai, koi AI call nahi hoti.</p>
+        <input type="text" id="captionTopic" placeholder="Topic likho, e.g. travel vlog">
+        <button class="btn btn-gold btn-small" onclick="Aliza.caption()">Caption banao</button>
+        <pre id="captionOut" class="caption-out"></pre>
+      </div>
+    </section>
+
+    <!-- ACCOUNT / PROFILE -->
+    <section id="view-account" class="view hidden">
+      <div id="profileBox"></div>
+    </section>
+
+    <!-- CREATOR DASHBOARD -->
+    <section id="view-dashboard" class="view hidden">
+      <h2 class="section-title">Creator Dashboard</h2>
+      <div id="dashboardBox"></div>
+      <canvas id="dashChart" width="520" height="240" class="dash-chart"></canvas>
+      <p class="muted small">Chart tumhare local/Supabase data se banta hai (views ke liye Supabase me view tracking setup ke baad real numbers aayenge).</p>
+    </section>
+    <!-- EXTERNAL DEPENDENCY FEATURES -->
+    <section id="view-more" class="view hidden">
+      <h2 class="section-title">More on VYRO</h2>
+      <div id="moreBox"></div>
+    </section>
+    <!-- SETTINGS -->
+    <section id="view-settings" class="view hidden">
+      <h2 class="section-title">Settings</h2>
+      <div class="upload-card">
+        <p><strong>Contact / Support:</strong><br>
+        <a href="mailto:notxrocky007@gmail.com">notxrocky007@gmail.com</a></p>
+        <p class="muted small" id="settingsMode"></p>
+        <button class="btn btn-ghost" onclick="App.go('dashboard')">📊 Creator Dashboard</button>
+        <button class="btn btn-ghost" onclick="App.go('more')">🎙️ Live / Calling / Communities / Music</button>
+        <button class="btn btn-ghost" onclick="Theme.toggle()">◐ Dark / Light mode badlo</button>
+        <button class="btn btn-danger" onclick="Auth.logout()">Logout karo</button>
+      </div>
+      <div id="ownerPanel"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main">
+    <button data-nav="home" class="nav-btn active" onclick="App.go('home')"><span>🏠</span>Home</button>
+    <button data-nav="search" class="nav-btn" onclick="App.go('search')"><span>🧭</span>Explore</button>
+    <button data-nav="videos" class="nav-btn create-btn" onclick="App.go('videos')"><span>＋</span>Create</button>
+    <button data-nav="reels" class="nav-btn" onclick="App.go('reels')"><span>🎞️</span>Reels</button>
+    <button data-nav="account" class="nav-btn" onclick="App.go('account')"><span>👤</span>Profile</button>
+  </nav>
+</div>
+
+<!-- ============ MODALS / DRAWERS ============ -->
+<div id="storyComposer" class="modal hidden">
+  <div class="modal-card story-card">
+    <div class="row-between"><strong>⭕ Story lagao</strong>
+      <button class="icon-btn" onclick="Stories.cancelComposer()">✕</button></div>
+    <div id="storyComposerMedia" class="story-media"></div>
+    <div id="storyComposerSong"></div>
+    <div class="row-between">
+      <button class="btn btn-ghost btn-small" onclick="Stories.cancelComposer()">Cancel</button>
+      <button class="btn btn-gold btn-small" onclick="Stories.publish()">Story lagao</button>
+    </div>
+    <p class="muted small">Story 24 ghante dikhegi. Gaana Music Hub ke copyright-free / licensed sources se hi lagega, naam + artist credit sticker par dikhega.</p>
+  </div>
+</div>
+
+<div id="storyViewer" class="modal hidden">
+  <div class="modal-card story-card">
+    <div class="row-between"><strong id="storyOwner"></strong>
+      <button class="icon-btn" onclick="Stories.close()">✕</button></div>
+    <div id="storyMedia" class="story-media"></div>
+    <div id="storySong"></div>
+    <audio id="storyAudioPlayer" preload="none" class="hidden"></audio>
+    <div class="row-between">
+      <button class="btn btn-ghost btn-small" onclick="Stories.prev()">← Pichli</button>
+      <button id="storyMuteBtn" class="btn btn-ghost btn-small hidden" onclick="Stories.toggleMute()">🔊 Mute</button>
+      <button id="storyLikeBtn" class="btn btn-gold btn-small" onclick="Stories.like()">🤍 Like</button>
+      <button class="btn btn-ghost btn-small" onclick="Stories.next()">Agli →</button></div>
+    <div class="editor-tools">
+      <button class="action-btn" onclick="Stories.react('🔥')">🔥</button>
+      <button class="action-btn" onclick="Stories.react('❤️')">❤️</button>
+      <button class="action-btn" onclick="Stories.react('😂')">😂</button>
+      <button class="action-btn" onclick="Stories.poll()">📊 Poll</button>
+      <button class="action-btn" onclick="Stories.question()">❓ Question</button>
+    </div>
+    <div class="composer"><input type="text" id="storyReply" placeholder="Story par reply karo…">
+      <button class="btn btn-gold btn-small" onclick="Stories.reply()">Bhejo</button></div>
+    <p class="muted small">Close Friends / Highlights / privacy: profile se manage hote hain (local preview me list isi browser me; permanent ke liye Supabase schema ready hai).</p>
+    <div class="row-between" style="display:none">
+    </div>
+  </div>
+</div>
+
+<div id="commentsDrawer" class="drawer hidden">
+  <div class="drawer-card">
+    <div class="row-between"><strong>Comments</strong>
+      <button class="icon-btn" onclick="Comments.close()">✕</button></div>
+    <div id="commentsList" class="comments-list"></div>
+    <div class="composer">
+      <input type="text" id="commentInput" placeholder="Comment likho…" onkeydown="if(event.key==='Enter')Comments.add()">
+      <button class="btn btn-gold btn-small" onclick="Comments.add()">Post</button>
+    </div>
+  </div>
+</div>
+
+<div id="qrModal" class="modal hidden">
+  <div class="modal-card center">
+    <div class="row-between"><strong id="qrTitle">Profile QR</strong>
+      <button class="icon-btn" onclick="Profile.closeQR()">✕</button></div>
+    <canvas id="qrCanvas" width="240" height="240"></canvas>
+    <p id="qrUrl" class="muted small break"></p>
+    <button class="btn btn-gold btn-small" onclick="Profile.downloadQR()">QR download karo</button>
+  </div>
+</div>
+
+<div id="groupModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="row-between"><strong>Group banao</strong>
+      <button class="icon-btn" onclick="Chat.closeGroupModal()">✕</button></div>
+    <input type="text" id="groupName" placeholder="Group ka naam">
+    <p class="muted small">Members choose karo:</p>
+    <div id="groupMembers"></div>
+    <button class="btn btn-gold" onclick="Chat.createGroup()">Group create karo</button>
+  </div>
+</div>
+
+<div id="editorModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="row-between"><strong>Pic edit karo</strong>
+      <button class="icon-btn" onclick="Editor.close()">✕</button></div>
+    <canvas id="editorCanvas" class="editor-canvas"></canvas>
+    <div class="editor-tools">
+      <button class="btn btn-small btn-ghost" onclick="Editor.filter('none')">Normal</button>
+      <button class="btn btn-small btn-ghost" onclick="Editor.filter('grayscale(1)')">B&amp;W</button>
+      <button class="btn btn-small btn-ghost" onclick="Editor.filter('sepia(.7)')">Sepia</button>
+      <button class="btn btn-small btn-ghost" onclick="Editor.filter('saturate(1.8)')">Vivid</button>
+      <button class="btn btn-small btn-ghost" onclick="Editor.cropSquare()">Square crop</button>
+      <button class="btn btn-small btn-ghost" onclick="Editor.rotate()">Rotate</button>
+    </div>
+    <div class="composer">
+      <input type="text" id="editorText" placeholder="Pic par text likho…">
+      <button class="btn btn-small btn-gold" onclick="Editor.addText()">Text lagao</button>
+    </div>
+    <button class="btn btn-gold" onclick="Editor.send()">Edit karke bhejo</button>
+  </div>
+</div>
+
+<!-- ============ CALLING (LiveKit) ============ -->
+<div id="incomingCall" class="modal hidden">
+  <div class="modal-card center call-card">
+    <div class="avatar big" id="incomingAvatar">?</div>
+    <h3 id="incomingTitle">Incoming call</h3>
+    <p class="muted" id="incomingSub">VYRO call aa rahi hai…</p>
+    <div class="call-actions">
+      <button class="call-btn decline" onclick="Calls.declineIncoming()" aria-label="Decline">✕</button>
+      <button class="call-btn accept" onclick="Calls.acceptIncoming()" aria-label="Accept">📞</button>
+    </div>
+    <p class="muted small">Decline&nbsp;&nbsp;&nbsp;&nbsp;Accept</p>
+  </div>
+</div>
+
+<div id="callScreen" class="modal hidden">
+  <div class="modal-card call-card">
+    <div class="row-between"><strong id="callTitle">Call</strong>
+      <span class="muted small" id="callStatus">Connect ho raha hai…</span></div>
+    <div id="callStage" class="call-stage">
+      <div id="remoteGrid" class="remote-grid"></div>
+      <div id="localPreview" class="local-preview"></div>
+      <div id="callWait" class="call-wait">⏳ Dusre ke join karne ka wait karo…</div>
+    </div>
+    <div class="call-actions">
+      <button id="muteBtn" class="call-btn" onclick="Calls.toggleMute()" aria-label="Mute">🎙️</button>
+      <button id="camBtn" class="call-btn" onclick="Calls.toggleCamera()" aria-label="Camera">🎥</button>
+      <button class="call-btn decline" onclick="Calls.end('ended')" aria-label="End call">📞</button>
+    </div>
+    <p class="muted small center">Mute&nbsp;&nbsp;Camera&nbsp;&nbsp;End call</p>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="tools.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1345 @@
+/* VYRO — vanilla JS app.
+   Supabase configured ho to permanent data wahan jata hai.
+   Config na ho to LOCAL PREVIEW mode: data sirf isi browser (localStorage) me,
+   permanent bilkul nahi — UI banner me ye saaf likha hai. */
+'use strict';
+const CFG = window.SAM_CONFIG || {};
+const OWNER_USERNAME = (CFG.OWNER_USERNAME || 'a8viiiiix').toLowerCase();
+const OWNER_EMAIL = (CFG.OWNER_EMAIL || 'notxrocky007@gmail.com').toLowerCase();
+const INSTAGRAM_URL = CFG.INSTAGRAM_URL || 'https://www.instagram.com/a8viiiiix?jplx=MWZidHNmbzM1NjBzcw==';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const isOwnerUser = u => !!u && (String(u.username||'').toLowerCase() === OWNER_USERNAME || String(u.email||'').toLowerCase() === OWNER_EMAIL);
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.remove('hidden');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),3400); }
+
+/* ---------- Supabase (optional) ---------- */
+let sb = null;
+const SUPABASE_READY = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase);
+if (SUPABASE_READY) { try { sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); }
+  catch(e){ console.warn('Supabase init fail', e); sb = null; } }
+
+/* ---------- Local preview store ---------- */
+const LS_KEY = 'vyro_v1';
+function seed(){
+  const sam = { id:'owner-sam', username:OWNER_USERNAME, name:'Sam', email:OWNER_EMAIL,
+    bio:'https://www.instagram.com/a8viiiiix?jplx=MWZidHNmbzM1NjBzcw==', cover:'', links:[], is_private:false,
+    avatar:'', is_owner:true, is_verified:true, is_creator:true, banned:false };
+  return { users:[sam], passwords:{}, session:null, follows:[], videos:[], stories:[],
+    storyLikes:[], likes:[], comments:[], saves:[], reposts:[], conversations:[],
+    messages:[], requests:[], notifications:[], savedAudio:[], selectedAudio:null, storyAudio:null };
+}
+let DB;
+try { DB = JSON.parse(localStorage.getItem(LS_KEY) || localStorage.getItem('sam_social_studio_v1')) || seed(); } catch(e){ DB = seed(); } // purana local data preserve
+if (!DB.users.find(u=>u.username===OWNER_USERNAME)) DB.users.unshift(seed().users[0]);
+if(!Array.isArray(DB.savedAudio)) DB.savedAudio=[];
+if(!Array.isArray(DB.callHistory)) DB.callHistory=[];
+if(!('selectedAudio' in DB)) DB.selectedAudio=null;
+if(!('storyAudio' in DB)) DB.storyAudio=null;
+DB.users.forEach(u=>{ delete u.skills; if(isOwnerUser(u)){ u.bio=INSTAGRAM_URL; u.links=[]; u.is_owner=true; u.is_verified=true; u.is_creator=true; } });
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+  catch(e){ toast('Storage full ho gaya — badi file local preview me save nahi hogi. Supabase setup karo.'); } }
+const me = () => DB.users.find(u=>u.id===DB.session) || null;
+const userById = id => DB.users.find(u=>u.id===id);
+const userByUsername = un => DB.users.find(u=>u.username.toLowerCase()===String(un||'').toLowerCase());
+const followingIds = id => DB.follows.filter(f=>f.follower_id===id).map(f=>f.following_id);
+const followerIds = id => DB.follows.filter(f=>f.following_id===id).map(f=>f.follower_id);
+const isFollowing = (a,b) => DB.follows.some(f=>f.follower_id===a && f.following_id===b);
+
+function badges(u){ // Verified + Creator badge SIRF owner Sam ko
+  return isOwnerUser(u) ? ' <span class="verified" title="Verified">✔</span> <span class="creator-chip">Creator</span>' : ''; }
+function avatarHTML(u, cls=''){ if(!u) return `<div class="avatar ${cls}">?</div>`;
+  return u.avatar ? `<img class="avatar ${cls}" src="${esc(u.avatar)}" alt="@${esc(u.username)}">`
+                  : `<div class="avatar ${cls}">${esc((u.name||u.username||'?')[0].toUpperCase())}</div>`; }
+function notify(userId, text){ if(!userId || (me() && userId===me().id)) return;
+  DB.notifications.unshift({id:uid(), user_id:userId, text, read:false, created_at:Date.now()}); save(); }
+
+/* ---------- File validation (crash-proof) ---------- */
+function validateFile(file, kind){
+  if(!file) return 'Pehle gallery se file choose karo.';
+  const maxMB = kind==='video' ? 100 : 15;
+  if(file.size > maxMB*1024*1024) return `File bahut badi hai (${(file.size/1048576).toFixed(1)} MB). Max ${maxMB} MB chalegi.`;
+  if(kind==='video' && !/^video\/(mp4|webm|quicktime)$/.test(file.type)) return 'Sirf MP4 / WebM / MOV video chalega.';
+  if(kind==='image' && !file.type.startsWith('image/')) return 'Sirf photo (JPG/PNG/WebP) chalegi.';
+  if(kind==='media' && !/^(image|video)\//.test(file.type)) return 'Sirf photo ya video bhej sakte ho.';
+  return null;
+}
+const rawDataURL = f => new Promise((res,rej)=>{ const r=new FileReader();
+  r.onload=()=>res(r.result); r.onerror=()=>rej(new Error('File padh nahi paya')); r.readAsDataURL(f); });
+// Upload se pehle image compression: badi photo max 1600px, JPEG 0.82 (GIF/SVG chhod kar)
+const fileToDataURL = async f => {
+  if(!f || !/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 300*1024) return rawDataURL(f);
+  try{
+    const bmp = await createImageBitmap(f);
+    const scale = Math.min(1, 1600/Math.max(bmp.width,bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width*scale); c.height = Math.round(bmp.height*scale);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const out = c.toDataURL('image/jpeg',0.82);
+    const orig = await rawDataURL(f);
+    return out.length < orig.length ? out : orig;
+  }catch(e){ return rawDataURL(f); }
+};
+
+/* ================= AUTH ================= */
+const AuthUI = { mode:'login',
+  tab(m){ this.mode=m;
+    $('nameField').classList.toggle('hidden',m!=='signup');
+    $('emailField').classList.toggle('hidden',m!=='signup');
+    $('authSubmit').textContent = m==='signup' ? 'Account banao' : 'Login karo';
+    $('authSwitchText').textContent = m==='signup' ? 'Pehle se account hai?' : 'Account nahi hai?';
+    $('authSwitchBtn').textContent = m==='signup' ? 'Login karo' : 'Account banao';
+    $('authError').classList.add('hidden'); },
+  toggle(){ this.tab(this.mode==='login' ? 'signup' : 'login'); } };
+function authErr(m){ const e=$('authError'); e.textContent=m; e.classList.remove('hidden'); }
+const USERNAME_RE = /^[a-zA-Z0-9_.]{3,30}$/;
+// Username-only login ke liye synthetic email (Supabase approach, README dekho)
+const syntheticEmail = un => `${un.toLowerCase()}@users.sam-social.local`;
+
+const Auth = {
+  async google(){
+    try{
+      if(!sb){ authErr('Google login ke liye Supabase setup zaroori hai (config.js + README steps). Tab tak username se login karo.'); return; }
+      const { error } = await sb.auth.signInWithOAuth({ provider:'google',
+        options:{ redirectTo: location.origin + location.pathname } });
+      if(error) authErr('Google login fail: ' + error.message);
+    }catch(e){ authErr('Google login me dikkat: ' + e.message); } },
+  async submit(ev){ ev.preventDefault();
+    try{
+      const username = $('authUsername').value.trim();
+      const password = $('authPassword').value;
+      const email = ($('authEmail').value || '').trim().toLowerCase();
+      const name = $('authName').value.trim();
+      const loginIdIsEmail = username.includes('@');
+      if(password.length < 6) return authErr('Password kam se kam 6 characters ka rakho.'), false;
+      if(AuthUI.mode==='signup'){
+        if(!USERNAME_RE.test(username)) return authErr('Username 3-30 characters: sirf letters, numbers, dot ya underscore.'), false;
+        if(userByUsername(username)) return authErr('Ye username pehle se liya hua hai, dusra choose karo.'), false;
+        if(sb){
+          const { data, error } = await sb.auth.signUp({
+            email: email || syntheticEmail(username), password,
+            options:{ data:{ username:username.toLowerCase(), name:name||username } } });
+          if(error) return authErr('Signup fail: ' + error.message), false;
+          if(data.user) await sb.from('profiles').upsert({ id:data.user.id,
+            username:username.toLowerCase(), name:name||username, email:email||null,
+            is_owner:isOwnerUser({username,email}), is_verified:isOwnerUser({username,email}),
+            is_creator:isOwnerUser({username,email}) });
+          toast('Account ban gaya! Ab login karo.'); AuthUI.tab('login'); return false;
+        }
+        const u = { id:uid(), username:username.toLowerCase(), name:name||username, email,
+          bio:'', avatar:'', banned:false,
+          is_owner:isOwnerUser({username,email}), is_verified:isOwnerUser({username,email}),
+          is_creator:isOwnerUser({username,email}) };
+        DB.users.push(u); DB.passwords[u.id]=password; DB.session=u.id; save();
+        toast('Welcome, @'+u.username+'! (Local preview mode)'); App.enter(); return false;
+      }
+      // LOGIN (username ya email + password)
+      if(sb){
+        const loginEmail = loginIdIsEmail ? username.toLowerCase() : syntheticEmail(username);
+        const { data, error } = await sb.auth.signInWithPassword({ email:loginEmail, password });
+        if(error) return authErr('Login fail: ' + error.message), false;
+        await App.loadSupabaseProfile(data.user); App.enter(); return false;
+      }
+      const u = loginIdIsEmail ? DB.users.find(x=>(x.email||'').toLowerCase()===username.toLowerCase())
+                               : userByUsername(username);
+      if(!u) return authErr('Aisa account nahi mila. Pehle Sign Up karo.'), false;
+      if(u.banned) return authErr('Ye account owner ne ban kiya hai.'), false;
+      if(DB.passwords[u.id] && DB.passwords[u.id]!==password) return authErr('Password galat hai.'), false;
+      if(!DB.passwords[u.id]) DB.passwords[u.id]=password; // owner ka pehla local login
+      DB.session=u.id; save(); toast('Welcome back, @'+u.username+'!'); App.enter(); return false;
+    }catch(e){ authErr('Kuch gadbad hui: '+e.message); return false; } },
+  async logout(){ try{ if(sb) await sb.auth.signOut(); }catch(e){}
+    DB.session=null; save(); location.reload(); }
+};
+
+/* ================= APP SHELL ================= */
+const App = {
+  view:'home', profileUserId:null,
+  go(view){ this.view=view;
+    ['home','reels','videos','chat','search','notifications','aliza','account','settings','dashboard','more','music']
+      .forEach(v=>$('view-'+v).classList.toggle('hidden', v!==view));
+    document.querySelectorAll('[data-nav]').forEach(b=>
+      b.classList.toggle('active', b.dataset.nav===view));
+    if(view==='home'){ Stories.render(); Feed.render(); }
+    if(view==='reels') Reels.render();
+    if(view==='videos') Videos.render();
+    if(view==='chat') Chat.renderList();
+    if(view==='account') Profile.render(this.profileUserId || (me()&&me().id));
+    if(view==='notifications') Notifications.render();
+    if(view==='aliza') Aliza.greet();
+    if(view==='settings') Owner.render();
+    if(view==='dashboard') Dashboard.render();
+    if(view==='more') More.render();
+    if(view==='search') Explore.render();
+    if(view==='music') Music.render();
+    if(view==='videos') Music.renderSelected();
+    window.scrollTo(0,0); },
+  enter(){ $('authView').classList.add('hidden'); $('appView').classList.remove('hidden');
+    this.profileUserId = me() ? me().id : null; this.updateBadge(); this.go('home');
+    if(window.Calls) Calls.initSignaling(); },
+  updateBadge(){ const n = me() ? DB.notifications.filter(x=>x.user_id===me().id && !x.read).length : 0;
+    $('notifBadge').textContent=n; $('notifBadge').classList.toggle('hidden',!n); },
+  async loadSupabaseProfile(authUser){ // Supabase profile ko local state me mirror karo
+    try{ const { data } = await sb.from('profiles').select('*').eq('id',authUser.id).single();
+      if(data){ let u=userById(data.id);
+        if(!u){ u={...data}; delete u.skills; DB.users.push(u); } else Object.assign(u,data);
+        DB.session=data.id; save(); }
+    }catch(e){ console.warn(e); } }
+};
+
+/* ================= STORIES ================= */
+const Stories = { list:[], idx:0,
+  render(){ const row=$('storiesRow'); const m=me();
+    const active = DB.stories.filter(s=>Date.now()-s.created_at < 24*3600*1000);
+    let html = `<button class="story story-add" onclick="document.getElementById('storyFile').click()">
+      <div class="story-ring"><div class="avatar-fallback">+</div></div><span>Story lagao</span></button>`;
+    const byUser={}; active.forEach(s=>{(byUser[s.user_id]=byUser[s.user_id]||[]).push(s);});
+    Object.keys(byUser).forEach(uidx=>{ const u=userById(uidx); if(!u) return;
+      html += `<button class="story" onclick="Stories.open('${uidx}')">
+        <div class="story-ring">${u.avatar?`<img src="${esc(u.avatar)}" alt="">`:`<div class="avatar-fallback">${esc((u.name||'?')[0])}</div>`}</div>
+        <span>@${esc(u.username)}</span></button>`; });
+    if(!active.length) html += `<p class="muted small" style="align-self:center">Abhi koi story nahi hai. Pehli story tum lagao!</p>`;
+    row.innerHTML=html; },
+  pending:null, pendingUrl:'',
+  /* Pic/video chunte hi composer khulta hai — wahi par Music Hub ka
+     copyright-free gaana laga sakte ho, phir story publish hoti hai. */
+  async add(file){ try{ const err=validateFile(file,'media'); if(err) return toast(err);
+      this.pending=file; this.pendingUrl=await fileToDataURL(file);
+      this.renderComposer();
+    }catch(e){ toast('Story load fail: '+e.message); } },
+  renderComposer(){ if(!this.pending) return;
+    const isVideo=this.pending.type.startsWith('video');
+    $('storyComposerMedia').innerHTML = isVideo
+      ? `<video src="${esc(this.pendingUrl)}" controls playsinline></video>`
+      : `<img src="${esc(this.pendingUrl)}" alt="Story preview">`;
+    const t=DB.storyAudio;
+    $('storyComposerSong').innerHTML = t
+      ? `<div class="song-sticker">🎵 <strong>${esc(t.title)}</strong> — ${esc(t.artist)}
+           <span class="muted small">${esc(t.license||'')}</span></div>
+         <div class="editor-tools">
+           <button class="btn btn-small btn-ghost" onclick="Stories.pickSong()">Gaana badlo</button>
+           <button class="btn btn-small btn-ghost" onclick="Stories.removeSong()">Gaana hatado</button>
+         </div>`
+      : `<button class="btn btn-gold btn-small" onclick="Stories.pickSong()">🎵 Gaana lagao (Music Hub)</button>
+         <p class="muted small">Sirf copyright-free / licensed gaane milenge, credit ke saath.</p>`;
+    $('storyComposer').classList.remove('hidden'); },
+  pickSong(){ $('storyComposer').classList.add('hidden');
+    toast('🎵 Gaana chuno, phir "Use in story" dabao — story wahi se lagegi.');
+    App.go('music'); },
+  removeSong(){ DB.storyAudio=null; save(); this.renderComposer(); },
+  cancelComposer(){ this.pending=null; this.pendingUrl='';
+    $('storyComposer').classList.add('hidden'); $('storyComposerMedia').innerHTML=''; },
+  async publish(){ const file=this.pending; if(!file) return;
+    try{ let url = this.pendingUrl;
+      const t=DB.storyAudio||null;
+      const music = t ? { title:t.title, artist:t.artist, audio_url:t.audio_url,
+        source:t.source||'', license:t.license||'', credit:t.credit||'',
+        source_url:t.source_url||'' } : null;
+      if(sb && me()){ const path=`${me().id}/${Date.now()}-${file.name}`;
+        const { error } = await sb.storage.from('stories').upload(path,file);
+        if(!error) url = sb.storage.from('stories').getPublicUrl(path).data.publicUrl;
+        await sb.from('stories').insert({ user_id:me().id, media_url:url,
+          media_type:file.type.startsWith('video')?'video':'image',
+          music_title:music?music.title:null, music_artist:music?music.artist:null,
+          music_audio_url:music?music.audio_url:null, music_source:music?music.source:null,
+          music_license:music?music.license:null, music_credit:music?music.credit:null,
+          music_source_url:music?music.source_url:null }); }
+      DB.stories.unshift({id:uid(), user_id:me().id, media_url:url,
+        media_type:file.type.startsWith('video')?'video':'image', music,
+        created_at:Date.now()});
+      DB.storyAudio=null; save(); this.cancelComposer(); this.render();
+      toast(music ? '🎵 Story gaane ke saath lag gayi! 24 ghante dikhegi.'
+                  : 'Story lag gayi! 24 ghante dikhegi.');
+    }catch(e){ toast('Story upload fail: '+e.message); } },
+  open(userId){ this.list=DB.stories.filter(s=>s.user_id===userId); this.idx=0;
+    if(!this.list.length) return; $('storyViewer').classList.remove('hidden'); this.show(); },
+  show(){ const s=this.list[this.idx]; if(!s) return this.close();
+    const u=userById(s.user_id);
+    $('storyOwner').innerHTML='@'+esc(u?u.username:'')+badges(u);
+    $('storyMedia').innerHTML = s.media_type==='video'
+      ? `<video src="${esc(s.media_url)}" autoplay controls playsinline${s.music?' muted':''}></video>`
+      : `<img src="${esc(s.media_url)}" alt="Story">`;
+    this.playMusic(s);
+    const liked = me() && DB.storyLikes.some(l=>l.story_id===s.id && l.user_id===me().id);
+    const count = DB.storyLikes.filter(l=>l.story_id===s.id).length;
+    $('storyLikeBtn').textContent = (liked?'❤️ Liked':'🤍 Like') + (count?` (${count})`:''); },
+  async like(){ const s=this.list[this.idx]; if(!s||!me()) return;
+    const i=DB.storyLikes.findIndex(l=>l.story_id===s.id && l.user_id===me().id);
+    if(i>=0){ DB.storyLikes.splice(i,1); if(sb) sb.from('story_likes').delete().eq('story_id',s.id).eq('user_id',me().id).then(()=>{}); }
+    else { DB.storyLikes.push({story_id:s.id,user_id:me().id});
+      if(sb) sb.from('story_likes').insert({story_id:s.id,user_id:me().id}).then(()=>{});
+      notify(s.user_id,'@'+me().username+' ne tumhari story like ki ❤️'); }
+    save(); this.show(); },
+  /* Story ka gaana: sticker + play. Browser autoplay rok de to
+     "Gaana chalao" button dikhta hai, tap par bajta hai. */
+  playMusic(s){ const p=$('storyAudioPlayer'), box=$('storySong'), btn=$('storyMuteBtn');
+    if(!p||!box) return;
+    p.pause(); p.removeAttribute('src'); p.load();
+    if(!s.music || !s.music.audio_url){ box.innerHTML=''; if(btn) btn.classList.add('hidden'); return; }
+    box.innerHTML=`<div class="song-sticker">🎵 <strong>${esc(s.music.title)}</strong> — ${esc(s.music.artist)}
+      <span class="muted small">${esc(s.music.license||'')}</span>
+      <button id="storyPlayBtn" class="btn btn-small btn-gold hidden" onclick="Stories.tapPlay()">▶ Gaana chalao</button></div>`;
+    if(btn){ btn.classList.remove('hidden'); btn.textContent=p.muted?'🔇 Unmute':'🔊 Mute'; }
+    p.src=s.music.audio_url; p.loop=true;
+    p.play().catch(()=>{ const b=$('storyPlayBtn'); if(b) b.classList.remove('hidden'); }); },
+  tapPlay(){ const p=$('storyAudioPlayer'); if(!p) return;
+    p.play().then(()=>{ const b=$('storyPlayBtn'); if(b) b.classList.add('hidden'); })
+      .catch(()=>toast('Gaana play nahi hua — network dikkat hai.')); },
+  toggleMute(){ const p=$('storyAudioPlayer'), btn=$('storyMuteBtn'); if(!p) return;
+    p.muted=!p.muted; if(btn) btn.textContent=p.muted?'🔇 Unmute':'🔊 Mute';
+    if(!p.muted && p.paused) this.tapPlay(); },
+  stopMusic(){ const p=$('storyAudioPlayer');
+    if(p){ p.pause(); p.removeAttribute('src'); p.load(); }
+    const box=$('storySong'); if(box) box.innerHTML='';
+    const btn=$('storyMuteBtn'); if(btn) btn.classList.add('hidden'); },
+  next(){ this.idx++; this.idx>=this.list.length ? this.close() : this.show(); },
+  prev(){ this.idx=Math.max(0,this.idx-1); this.show(); },
+  close(){ this.stopMusic();
+    $('storyViewer').classList.add('hidden'); $('storyMedia').innerHTML=''; }
+};
+
+/* ================= FEED / REELS / ACTIONS ================= */
+function actionBar(v){
+  const m=me(); const has=(arr)=>m&&arr.some(x=>x.video_id===v.id&&x.user_id===m.id);
+  const cnt=(arr)=>arr.filter(x=>x.video_id===v.id).length;
+  return `<div class="post-actions">
+    <button class="action-btn ${has(DB.likes)?'on':''}" onclick="Actions.toggle('likes','${v.id}')">❤️ ${cnt(DB.likes)}</button>
+    <button class="action-btn" onclick="Comments.open('${v.id}')">💬 ${DB.comments.filter(c=>c.video_id===v.id).length}</button>
+    <button class="action-btn" onclick="Actions.share('${v.id}')">↗ Share</button>
+    <button class="action-btn ${has(DB.reposts)?'on':''}" onclick="Actions.toggle('reposts','${v.id}')">🔁 ${cnt(DB.reposts)}</button>
+    <button class="action-btn ${has(DB.saves)?'on':''}" onclick="Actions.toggle('saves','${v.id}')">🔖 ${cnt(DB.saves)}</button>
+    <button class="action-btn ${v.pinned?'on':''}" onclick="Actions.pin('${v.id}')">📌 ${v.pinned?'Pinned':'Pin'}</button>
+    <button class="action-btn" onclick="Actions.report('${v.id}')">🚩 Report</button>
+  </div>`; }
+const Actions = {
+  async toggle(kind, videoId){ if(!me()) return toast('Pehle login karo.');
+    const arr=DB[kind]; const i=arr.findIndex(x=>x.video_id===videoId&&x.user_id===me().id);
+    const v=DB.videos.find(x=>x.id===videoId);
+    if(i>=0){ arr.splice(i,1); if(sb) sb.from(kind).delete().eq('video_id',videoId).eq('user_id',me().id).then(()=>{}); }
+    else { arr.push({video_id:videoId,user_id:me().id});
+      if(sb) sb.from(kind).insert({video_id:videoId,user_id:me().id}).then(()=>{});
+      if(v) notify(v.user_id,'@'+me().username+' ne tumhari video par '+
+        ({likes:'like kiya ❤️',saves:'save kiya 🔖',reposts:'repost kiya 🔁'}[kind]||'action kiya')); }
+    save(); Feed.render(); Reels.render(true); Videos.render(); },
+  pin(videoId){ const v=DB.videos.find(x=>x.id===videoId); if(!v||!me()) return;
+    if(v.user_id!==me().id&&!isOwnerUser(me())) return toast('Sirf apni post pin kar sakte ho.');
+    v.pinned=!v.pinned; save(); Feed.render(); Profile.render(App.profileUserId);
+    toast(v.pinned?'Post pin ho gayi 📌':'Pin hat gaya.'); },
+  report(videoId){ const reason=prompt('Report ki wajah likho (spam / galat content / dusra):');
+    if(!reason) return; (DB.reports=DB.reports||[]).push({id:uid(),video_id:videoId,by:me()?me().id:null,reason,created_at:Date.now()});
+    save(); if(sb) sb.from('reports').insert({target_type:'video',target_id:videoId,reporter_id:me()?me().id:null,reason}).then(()=>{});
+    toast('Report owner ko bhej di gayi. Dhanyavaad 🙏'); },
+  doubleTap(el,videoId){ const h=document.createElement('div'); h.className='heart-pop'; h.textContent='❤️';
+    el.appendChild(h); setTimeout(()=>h.remove(),650);
+    if(me()&&!DB.likes.some(x=>x.video_id===videoId&&x.user_id===me().id)) this.toggle('likes',videoId); },
+  async share(videoId){ const v=DB.videos.find(x=>x.id===videoId);
+    const url=location.origin+location.pathname+'#video/'+videoId;
+    try{ if(navigator.share) await navigator.share({title:v?v.title:'VYRO',url});
+      else { await navigator.clipboard.writeText(url); toast('Link copy ho gaya — kahin bhi share karo!'); } }
+    catch(e){ /* user ne cancel kiya */ } }
+};
+const Feed = { tab:'foryou', limit:10,
+  setTab(t){ this.tab=t; this.limit=10;
+    $('tabForYou').classList.toggle('active',t==='foryou');
+    $('tabFollowing').classList.toggle('active',t==='following'); this.render(); },
+  more(){ this.limit+=10; this.render(); },
+  render(){ const el=$('feedList'); Suggested.render();
+    let list=[...DB.videos].reverse();
+    if(this.tab==='following'&&me()) list=list.filter(v=>isFollowing(me().id,v.user_id)||v.user_id===me().id);
+    list.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
+    if(!list.length){ el.innerHTML=`<div class="empty">📭 ${this.tab==='following'?'Following feed khaali hai — kuch creators ko follow karo!':'Abhi koi post nahi hai. Create tab se pehli post karo!'}</div>`; return; }
+    const page=list.slice(0,this.limit);
+    el.innerHTML=page.map(v=>{ const u=userById(v.user_id);
+      return `<article class="post-card">
+        <div class="post-head"><button class="avatar" style="border:none;background:none;padding:0" onclick="Profile.open('${v.user_id}')">${avatarHTML(u)}</button>
+          <div><strong>@${esc(u?u.username:'unknown')}</strong>${badges(u)}<br>
+          <span class="muted small">${esc(v.title||'')}</span></div></div>
+        <div style="position:relative" ondblclick="Actions.doubleTap(this,'${v.id}')">
+        ${v.media_type==='photo'||v.media_type==='carousel'
+          ? `<div class="carousel">${(v.images||[v.url]).map(src=>`<img loading="lazy" src="${esc(src)}" alt="post">`).join('')}</div>`
+          : `<video class="post-media" src="${esc(v.url)}" ${v.thumbnail?`poster="${esc(v.thumbnail)}"`:''} controls playsinline preload="metadata"></video>`}
+        </div><p class="muted small">Double-tap = like ❤️</p>
+        ${actionBar(v)}</article>`; }).join('')
+      + (list.length>this.limit?`<button class="btn btn-ghost" onclick="Feed.more()">Aur load karo (pagination)</button>`:''); } };
+const Reels = { render(keep){ const el=$('reelsList'); const top=keep?el.scrollTop:0;
+    if(!DB.videos.length){ el.innerHTML=`<div class="empty" style="height:100%;display:grid;place-items:center">
+      🎞️ Reels khaali hain — Videos tab se upload karo, yahan full-screen chalegi.</div>`; return; }
+    el.innerHTML=[...DB.videos].reverse().map(v=>{ const u=userById(v.user_id); const m=me();
+      const liked=m&&DB.likes.some(x=>x.video_id===v.id&&x.user_id===m.id);
+      const saved=m&&DB.saves.some(x=>x.video_id===v.id&&x.user_id===m.id);
+      const reposted=m&&DB.reposts.some(x=>x.video_id===v.id&&x.user_id===m.id);
+      const cnt=a=>a.filter(x=>x.video_id===v.id).length;
+      return `<div class="reel"><video src="${esc(v.url)}" loop playsinline muted autoplay controls preload="metadata"></video>
+        <div class="reel-info"><strong>@${esc(u?u.username:'')}</strong>${badges(u)}
+          ${me()&&u&&me().id!==u.id?`<button class="action-btn" onclick="Follow.toggle('${u.id}');Reels.render(true)">${isFollowing(me().id,u.id)?'Following':'Follow'}</button>`:''}
+          <p>${esc(v.title||'')}</p></div>
+        <div class="reel-actions">
+          <div><button class="${liked?'on':''}" onclick="Actions.toggle('likes','${v.id}')">❤️</button><small>${cnt(DB.likes)}</small></div>
+          <div><button onclick="Comments.open('${v.id}')">💬</button><small>${DB.comments.filter(c=>c.video_id===v.id).length}</small></div>
+          <div><button onclick="Actions.share('${v.id}')">↗</button><small>Share</small></div>
+          <div><button class="${reposted?'on':''}" onclick="Actions.toggle('reposts','${v.id}')">🔁</button><small>${cnt(DB.reposts)}</small></div>
+          <div><button class="${saved?'on':''}" onclick="Actions.toggle('saves','${v.id}')">🔖</button><small>${cnt(DB.saves)}</small></div>
+        </div></div>`; }).join('');
+    el.scrollTop=top; } };
+const Comments = { videoId:null, parentId:null,
+  replyTo(id){ this.parentId=id; $('commentInput').placeholder='Reply likho…'; $('commentInput').focus(); },
+  open(id){ this.videoId=id; $('commentsDrawer').classList.remove('hidden'); this.render(); },
+  close(){ $('commentsDrawer').classList.add('hidden'); },
+  render(){ const list=DB.comments.filter(c=>c.video_id===this.videoId);
+    $('commentsList').innerHTML = list.length ? list.map(c=>{ const u=userById(c.user_id);
+      return `<div class="comment">${avatarHTML(u)}<div><strong>@${esc(u?u.username:'')}</strong>${badges(u)}
+        <p>${c.parent_id?'<span class="muted small">↳ reply</span> ':''}${esc(c.body)}</p>
+        <button class="action-btn" onclick="Comments.replyTo('${c.id}')">Reply</button></div></div>`; }).join('')
+      : `<p class="muted center">Abhi koi comment nahi — pehla comment tum karo!</p>`; },
+  async add(){ const body=$('commentInput').value.trim(); if(!body||!me()) return;
+    DB.comments.push({id:uid(),video_id:this.videoId,user_id:me().id,body,parent_id:this.parentId,created_at:Date.now()}); this.parentId=null; $('commentInput').placeholder='Comment likho…';
+    if(sb) sb.from('comments').insert({video_id:this.videoId,user_id:me().id,body}).then(()=>{});
+    const v=DB.videos.find(x=>x.id===this.videoId);
+    if(v) notify(v.user_id,'@'+me().username+' ne comment kiya: "'+body.slice(0,60)+'"');
+    $('commentInput').value=''; save(); this.render(); Feed.render(); } };
+
+/* ================= VIDEOS UPLOAD ================= */
+const Videos = {
+  async upload(){ try{
+      if(!me()) return toast('Pehle login karo.');
+      const file=$('videoFile').files[0]; const title=$('videoTitle').value.trim();
+      const err=validateFile(file,'video'); if(err) return toast(err);
+      if(!title) return toast('Video ka title likho.');
+      const wrap=$('uploadProgressWrap'), bar=$('uploadProgress'), status=$('uploadStatus');
+      wrap.classList.remove('hidden'); bar.style.width='8%';
+      let url;
+      if(sb){ // Real upload: Supabase Storage bucket "videos"
+        status.textContent='Supabase par upload ho raha hai…'; bar.style.width='35%';
+        const path=`${me().id}/${Date.now()}-${file.name.replace(/\s+/g,'_')}`;
+        const { error } = await sb.storage.from('videos').upload(path,file,{upsert:false});
+        if(error) throw new Error('Upload fail: '+error.message+' (bucket "videos" bana hai? README dekho)');
+        url=sb.storage.from('videos').getPublicUrl(path).data.publicUrl; bar.style.width='85%';
+        const { data } = await sb.from('videos').insert({user_id:me().id,title,url}).select().single();
+        DB.videos.push({id:(data&&data.id)||uid(),user_id:me().id,title,url,audio:DB.selectedAudio||null,created_at:Date.now()});
+      } else { // Local preview: progress simulation + browser storage (permanent nahi)
+        status.textContent='Local preview me save ho raha hai (permanent nahi)…';
+        for(const p of [25,50,75,92]){ bar.style.width=p+'%'; await new Promise(r=>setTimeout(r,180)); }
+        url=await fileToDataURL(file);
+        let thumb=''; const tf=$('videoThumb')&&$('videoThumb').files[0];
+        if(tf&&!validateFile(tf,'image')) thumb=await fileToDataURL(tf);
+        DB.videos.push({id:uid(),user_id:me().id,title,url,thumbnail:thumb,media_type:'video',audio:DB.selectedAudio||null,created_at:Date.now()});
+      }
+      bar.style.width='100%'; status.textContent='Ho gaya! Video live hai 🎉';
+      $('videoFile').value=''; $('videoTitle').value=''; save(); this.render();
+      setTimeout(()=>{wrap.classList.add('hidden');bar.style.width='0';},900);
+    }catch(e){ $('uploadStatus').textContent=''; toast(e.message); } },
+  render(){ const el=$('videosGrid');
+    if(!DB.videos.length){ el.innerHTML=`<div class="empty">🎬 Koi video nahi hai abhi. Upar se pehli upload karo!</div>`; return; }
+    el.innerHTML=[...DB.videos].reverse().map(v=>{ const u=userById(v.user_id);
+      return `<div class="video-card"><video class="video-thumb" src="${esc(v.url)}" preload="metadata" muted playsinline></video>
+        <div style="flex:1;min-width:0"><strong>${esc(v.title)}</strong>
+        <p class="muted small">@${esc(u?u.username:'')} • ❤️ ${DB.likes.filter(x=>x.video_id===v.id).length} • 💬 ${DB.comments.filter(c=>c.video_id===v.id).length}</p>
+        ${v.audio?`<p class="muted small">🎵 ${esc(v.audio.title)} — ${esc(v.audio.artist)} (${esc(v.audio.license)})</p>`:''}
+        ${actionBar(v)}</div></div>`; }).join(''); }
+};
+
+/* ================= PROFILE ================= */
+const Profile = {
+  open(userId){ App.profileUserId=userId; App.go('account'); },
+  profileURL(u){ return location.origin+location.pathname+'#@'+u.username; },
+  render(userId){ const u=userById(userId)||me(); const box=$('profileBox'); if(!u){box.innerHTML='';return;}
+    const m=me(); const isMe=m&&m.id===u.id; const owner=isOwnerUser(u);
+    const myVideos=DB.videos.filter(v=>v.user_id===u.id);
+    const following=m&&isFollowing(m.id,u.id);
+    box.innerHTML=`<div class="cover" ${u.cover?`style="background-image:url(${esc(u.cover)});background-size:cover"`:''}></div><div class="profile-head">
+      ${avatarHTML(u,'big')}
+      <h2 style="margin-top:.6rem">${esc(u.name||u.username)}${badges(u)}</h2>
+      <p class="muted">@${esc(u.username)}${u.banned?' • 🚫 Banned':''}</p>
+      ${owner?`<p class="bio-link"><a href="${INSTAGRAM_URL}" target="_blank" rel="noopener">${INSTAGRAM_URL}</a></p>`
+              :`<p style="margin:.6rem auto;max-width:420px">${esc(u.bio||'Bio abhi khaali hai.')}</p>
+      ${(u.links||[]).map(l=>`<p><a href="${esc(l)}" target="_blank" rel="noopener">${esc(l)}</a></p>`).join('')}`}
+      <p class="muted small">${u.is_private?'🔒 Private account':'🌐 Public account'}</p>
+      <div class="stats">
+        <div><b>${myVideos.length}</b><span>Videos</span></div>
+        <div><b>${followerIds(u.id).length}</b><span>Followers</span></div>
+        <div><b>${followingIds(u.id).length}</b><span>Following</span></div>
+      </div>
+      <div class="profile-actions">
+        ${isMe?`<label class="btn btn-gold btn-small">DP badlo<input type="file" accept="image/*" class="hidden" onchange="Profile.changeDP(this.files[0])"></label>
+                <button class="btn btn-ghost btn-small" onclick="Profile.editBio()">Bio edit</button>
+                <label class="btn btn-ghost btn-small">Cover<input type="file" accept="image/*" class="hidden" onchange="Profile.changeCover(this.files[0])"></label>
+                <button class="btn btn-ghost btn-small" onclick="Profile.togglePrivate()">${u.is_private?'Public karo':'Private karo'}</button>
+                <button class="btn btn-ghost btn-small" onclick="App.go('dashboard')">📊 Dashboard</button>`
+              :`<button class="btn ${following?'btn-ghost':'btn-gold'} btn-small" onclick="Follow.toggle('${u.id}')">${following?'Following ✓':'Follow karo'}</button>
+                <button class="btn btn-ghost btn-small" onclick="Chat.startWith('${u.id}')">💬 Message</button>`}
+        <button class="btn btn-ghost btn-small" onclick="Profile.share('${u.id}')">↗ Share</button>
+        <button class="btn btn-ghost btn-small" onclick="Profile.showQR('${u.id}')">▦ QR Code</button>
+      </div></div>
+      <div class="tabs" style="margin-top:1rem">${['Posts','Reels','Tagged','Saved','Pinned','Highlights'].map((t,i)=>
+        `<button class="tab ${Profile.tab===t?'active':''}" onclick="Profile.setTab('${t}')">${t}</button>`).join('')}</div>
+      <div class="grid">${Profile.tabList(u,myVideos).length?Profile.tabList(u,myVideos).map(v=>v.media_type==='photo'||v.media_type==='carousel'?`<img loading="lazy" src="${esc((v.images||[v.url])[0])}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px" alt="">`:`<video src="${esc(v.url)}" preload="metadata" muted playsinline title="${esc(v.title)}"></video>`).join(''):''}
+      ${Profile.tabList(u,myVideos).length?'':`<div class="empty" style="grid-column:1/-1">Is tab me abhi kuch nahi hai.</div>`}</div>`; },
+  tab:'Posts',
+  setTab(t){ this.tab=t; this.render(App.profileUserId); },
+  tabList(u,myVideos){ const m=me();
+    if(this.tab==='Reels') return myVideos.filter(v=>!v.media_type||v.media_type==='video');
+    if(this.tab==='Tagged') return DB.videos.filter(v=>(v.title||'').toLowerCase().includes('@'+u.username.toLowerCase()));
+    if(this.tab==='Saved') return (m&&m.id===u.id)?DB.videos.filter(v=>DB.saves.some(x=>x.video_id===v.id&&x.user_id===u.id)):[];
+    if(this.tab==='Pinned') return myVideos.filter(v=>v.pinned);
+    if(this.tab==='Highlights') return DB.stories.filter(st=>st.user_id===u.id&&st.highlight)
+      .map(st=>({id:st.id,url:st.media_url,media_type:st.media_type==='video'?'video':'photo',images:[st.media_url],title:'Highlight'}));
+    return myVideos; },
+  async changeCover(file){ try{ const err=validateFile(file,'image'); if(err) return toast(err);
+      me().cover=await fileToDataURL(file); save(); this.render(me().id); toast('Cover badal gaya!');
+    }catch(e){ toast('Cover fail: '+e.message); } },
+  togglePrivate(){ me().is_private=!me().is_private; save();
+    if(sb) sb.from('profiles').update({is_private:me().is_private}).eq('id',me().id).then(()=>{});
+    this.render(me().id); toast(me().is_private?'Account private ho gaya 🔒':'Account public ho gaya 🌐'); },
+  async changeDP(file){ try{ const err=validateFile(file,'image'); if(err) return toast(err);
+      let url=await fileToDataURL(file);
+      if(sb&&me()){ const path=`${me().id}/dp-${Date.now()}`;
+        const {error}=await sb.storage.from('avatars').upload(path,file,{upsert:true});
+        if(!error){ url=sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+          await sb.from('profiles').update({avatar:url}).eq('id',me().id); } }
+      me().avatar=url; save(); this.render(me().id); toast('DP badal gayi!');
+    }catch(e){ toast('DP upload fail: '+e.message); } },
+  async editBio(){ const bio=prompt('Apni bio likho (max 160 characters):', me().bio||'');
+    if(bio===null) return; me().bio=bio.slice(0,160); save();
+    if(sb) sb.from('profiles').update({bio:me().bio}).eq('id',me().id).then(()=>{});
+    this.render(me().id); toast('Bio update ho gayi!'); },
+  async share(userId){ const u=userById(userId); const url=this.profileURL(u);
+    try{ if(navigator.share) await navigator.share({title:'@'+u.username+' — VYRO',url});
+      else{ await navigator.clipboard.writeText(url); toast('Profile link copy ho gaya!'); } }catch(e){} },
+  async showQR(userId){ const u=userById(userId); const url=this.profileURL(u);
+    $('qrTitle').textContent='@'+u.username+' ka QR'; $('qrUrl').textContent=url;
+    $('qrModal').classList.remove('hidden');
+    const canvas=$('qrCanvas');
+    try{ if(window.QRCode && QRCode.toCanvas) await QRCode.toCanvas(canvas,url,{width:240,margin:2});
+      else throw new Error('no lib'); }
+    catch(e){ // Canvas fallback: simple pattern + URL text (library load na ho to)
+      const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,240,240);
+      ctx.fillStyle='#111'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('@'+u.username,120,105); ctx.font='11px sans-serif';
+      ctx.fillText('QR library load nahi hui',120,130); ctx.fillText(url.slice(0,38),120,150); } },
+  closeQR(){ $('qrModal').classList.add('hidden'); },
+  downloadQR(){ const a=document.createElement('a'); a.download='sam-profile-qr.png';
+    a.href=$('qrCanvas').toDataURL('image/png'); a.click(); }
+};
+const Follow = { async toggle(userId){ if(!me()) return toast('Pehle login karo.');
+    if(me().id===userId) return;
+    const i=DB.follows.findIndex(f=>f.follower_id===me().id&&f.following_id===userId);
+    if(i>=0){ DB.follows.splice(i,1);
+      if(sb) sb.from('follows').delete().eq('follower_id',me().id).eq('following_id',userId).then(()=>{}); }
+    else{ DB.follows.push({follower_id:me().id,following_id:userId});
+      if(sb) sb.from('follows').insert({follower_id:me().id,following_id:userId}).then(()=>{});
+      notify(userId,'@'+me().username+' ne tumhe follow kiya 🎉'); }
+    save(); Profile.render(userId); Search.run($('searchInput').value||''); } };
+
+/* ================= SEARCH ================= */
+const Search = { run(q){ q=String(q||'').trim().toLowerCase().replace(/^@/,'');
+    const el=$('searchResults');
+    if(!q){ el.innerHTML=`<p class="muted">Username likhna shuru karo…</p>`; return; }
+    let hits=DB.users.filter(u=>u.username.toLowerCase().includes(q)||(u.name||'').toLowerCase().includes(q));
+    // Exact match sabse upar, phir startsWith, phir baaki
+    hits.sort((a,b)=>{ const rank=u=>u.username.toLowerCase()===q?0:u.username.toLowerCase().startsWith(q)?1:2;
+      return rank(a)-rank(b)||a.username.localeCompare(b.username); });
+    el.innerHTML=hits.length?hits.map(u=>`<div class="user-row">${avatarHTML(u)}
+      <div class="grow"><strong>@${esc(u.username)}</strong>${badges(u)}<br>
+      <span class="muted small">${esc(u.name||'')} • ${followerIds(u.id).length} followers</span></div>
+      <button class="btn btn-ghost btn-small" onclick="Profile.open('${u.id}')">Profile</button>
+      ${me()&&me().id!==u.id?`<button class="btn btn-gold btn-small" onclick="Follow.toggle('${u.id}')">${isFollowing(me().id,u.id)?'Following':'Follow'}</button>`:''}
+      </div>`).join('')
+      :`<div class="empty">😕 "@${esc(q)}" jaisa koi user nahi mila.</div>`; } };
+
+/* ================= CHAT ================= */
+const Chat = { activeId:null,
+  convTitle(c){ if(c.is_group) return c.name||'Group';
+    const other=c.member_ids.find(id=>id!==me().id); const u=userById(other);
+    return u?'@'+u.username:'Chat'; },
+  myConvs(){ return DB.conversations.filter(c=>c.member_ids.includes(me().id)); },
+  renderList(){ if(!me()) return;
+    // Message requests (jo follow nahi karte, unke message yahan)
+    const reqs=DB.requests.filter(r=>r.to_id===me().id&&r.status==='pending');
+    $('chatRequests').innerHTML=reqs.map(r=>{ const u=userById(r.from_id);
+      return `<div class="request-card"><strong>📩 Message request</strong>
+        <p class="muted small">@${esc(u?u.username:'')} tumhe message karna chahta hai (tumne follow nahi kiya).</p>
+        <p>"${esc(r.preview||'')}"</p>
+        <button class="btn btn-gold btn-small" onclick="Chat.acceptRequest('${r.id}')">Accept</button>
+        <button class="btn btn-ghost btn-small" onclick="Chat.declineRequest('${r.id}')">Decline</button></div>`; }).join('');
+    const convs=this.myConvs();
+    $('chatList').innerHTML=convs.length?convs.map(c=>{
+      const last=[...DB.messages].reverse().find(m=>m.conversation_id===c.id);
+      return `<button class="chat-item" onclick="Chat.openThread('${c.id}')">
+        <div class="avatar">${c.is_group?'👥':esc(this.convTitle(c)[1]||'?')}</div>
+        <div class="grow"><strong>${esc(this.convTitle(c))}</strong>
+        <p>${last?esc(last.body||'📎 Media'):''}</p></div></button>`; }).join('')
+      :`<div class="empty">💬 Abhi koi chat nahi hai. Search se user dhoondo aur message karo!</div>`;
+    if(window.Calls) Calls.renderHistory();
+    if(this.activeId) this.renderThread(); },
+  startWith(userId){ if(!me()) return toast('Pehle login karo.');
+    let c=DB.conversations.find(x=>!x.is_group&&x.member_ids.includes(me().id)&&x.member_ids.includes(userId));
+    if(!c){ c={id:uid(),is_group:false,name:'',member_ids:[me().id,userId]}; DB.conversations.push(c); save(); }
+    App.go('chat'); this.openThread(c.id); },
+  openThread(id){ this.activeId=id; $('chatThread').classList.remove('hidden');
+    const c=DB.conversations.find(x=>x.id===id);
+    $('threadTitle').textContent=c?this.convTitle(c):''; this.renderThread(); },
+  closeThread(){ this.activeId=null; $('chatThread').classList.add('hidden'); this.renderList(); },
+  renderThread(){ const msgs=DB.messages.filter(m=>m.conversation_id===this.activeId);
+    $('threadMessages').innerHTML=msgs.length?msgs.map(m=>{ const mine=m.sender_id===me().id;
+      const u=userById(m.sender_id); let inner='';
+      if(m.media_url){ const seen=m.seen_by||[]; const myViews=seen.filter(id=>id===me().id).length;
+        if(!mine&&m.view_limit>0&&myViews>=m.view_limit) inner=`<em class="muted">👁️ Media expire ho gaya (view limit khatam)</em>`;
+        else inner=(m.media_type==='video'?`<video src="${esc(m.media_url)}" controls playsinline></video>`
+                                           :`<img src="${esc(m.media_url)}" alt="photo">`)
+          +(m.view_limit>0?`<small>👁️ View ${m.view_limit===1?'once':'twice'}${mine?'':' — khulne par count hoga'}</small>`:'');
+        if(!mine&&m.view_limit>0&&myViews<m.view_limit){ m.seen_by=[...seen,me().id]; save(); } }
+      if(m.body) inner+=`<div>${esc(m.body)}</div>`;
+      return `<div class="msg ${mine?'me':''}">${mine?'':`<small>@${esc(u?u.username:'')}</small>`}${inner}
+        ${m.reaction?`<div>${esc(m.reaction)}</div>`:''}
+        <div class="msg-actions">
+          <button onclick="Chat.reactMsg('${m.id}')">❤️ React</button>
+          <button onclick="Chat.replyMsg('${m.id}')">↩ Reply</button>
+          <button onclick="Chat.forwardMsg('${m.id}')">↪ Forward</button>
+          ${mine?`<button onclick="Chat.deleteMsg('${m.id}')">🗑 Delete</button>`:''}
+          <button onclick="Chat.reportMsg('${m.id}')">🚩</button>
+        </div><small>${mine?(m.read?'✓✓ Read':'✓ Sent'):''}</small></div>`; }).join('')
+      :`<p class="muted center">Pehla message bhejo 👋</p>`;
+    const box=$('threadMessages'); box.scrollTop=box.scrollHeight;
+    const head=$('threadTitle'); if(head&&this.activeId){ const c=DB.conversations.find(x=>x.id===this.activeId);
+      head.textContent=(c?this.convTitle(c):'')+' • online status Supabase Realtime ke baad live hoga'; } },
+  // Follow nahi kiya to message request me jayega
+  gateCheck(conv){ if(conv.is_group) return true;
+    const other=conv.member_ids.find(id=>id!==me().id);
+    if(isFollowing(me().id,other)||isFollowing(other,me().id)) return true;
+    const already=DB.requests.some(r=>r.from_id===me().id&&r.to_id===other&&r.status==='accepted');
+    return already; },
+  async deliver(conv, payload){
+    if(!this.gateCheck(conv)){ const other=conv.member_ids.find(id=>id!==me().id);
+      DB.requests.push({id:uid(),from_id:me().id,to_id:other,status:'pending',
+        preview:payload.body||'📎 Media bheja hai',payload,conversation_id:conv.id});
+      save(); toast('Tumne follow nahi kiya hai — message request me gaya. Accept hone par pahunchega.');
+      notify(other,'@'+me().username+' ne message request bheji 📩'); return; }
+    const msg={id:uid(),conversation_id:conv.id,sender_id:me().id,seen_by:[],created_at:Date.now(),...payload};
+    DB.messages.push(msg); save();
+    if(sb) sb.from('messages').insert({conversation_id:conv.id,sender_id:me().id,
+      body:payload.body||null,media_url:payload.media_url||null,
+      media_type:payload.media_type||null,view_limit:payload.view_limit||0}).then(()=>{});
+    conv.member_ids.filter(id=>id!==me().id).forEach(id=>
+      notify(id,'@'+me().username+' ka naya message 💬'));
+    this.renderThread(); },
+  sendText(){ const body=$('chatInput').value.trim(); if(!body||!this.activeId) return;
+    const conv=DB.conversations.find(c=>c.id===this.activeId);
+    $('chatInput').value=''; this.deliver(conv,{body,view_limit:0}); },
+  async sendMedia(file, dataUrl){ const conv=DB.conversations.find(c=>c.id===this.activeId);
+    if(!conv) return; const view_limit=parseInt($('viewLimit').value||'0',10);
+    let url=dataUrl;
+    if(sb&&file){ const path=`${me().id}/${Date.now()}-${file.name.replace(/\s+/g,'_')}`;
+      const {error}=await sb.storage.from('chat-media').upload(path,file);
+      if(!error) url=sb.storage.from('chat-media').getPublicUrl(path).data.publicUrl; }
+    this.deliver(conv,{body:'',media_url:url,
+      media_type:file&&file.type.startsWith('video')?'video':'image',view_limit}); },
+  acceptRequest(id){ const r=DB.requests.find(x=>x.id===id); if(!r) return;
+    r.status='accepted';
+    let conv=DB.conversations.find(c=>c.id===r.conversation_id);
+    if(!conv){ conv={id:uid(),is_group:false,name:'',member_ids:[r.from_id,r.to_id]}; DB.conversations.push(conv); }
+    DB.messages.push({id:uid(),conversation_id:conv.id,sender_id:r.from_id,seen_by:[],created_at:Date.now(),...r.payload});
+    save(); this.renderList(); toast('Request accept ho gayi ✅'); },
+  declineRequest(id){ const r=DB.requests.find(x=>x.id===id); if(r) r.status='declined';
+    save(); this.renderList(); toast('Request decline kar di.'); },
+  openGroupModal(){ $('groupModal').classList.remove('hidden');
+    $('groupMembers').innerHTML=DB.users.filter(u=>me()&&u.id!==me().id).map(u=>
+      `<label class="user-row" style="cursor:pointer"><input type="checkbox" class="group-member" value="${u.id}" style="width:auto">
+       <span class="grow">@${esc(u.username)}${badges(u)}</span></label>`).join('')
+      ||'<p class="muted">Group ke liye pehle kuch users chahiye.</p>'; },
+  closeGroupModal(){ $('groupModal').classList.add('hidden'); },
+  createGroup(){ const name=$('groupName').value.trim();
+    const members=[...document.querySelectorAll('.group-member:checked')].map(x=>x.value);
+    if(!name) return toast('Group ka naam likho.');
+    if(members.length<2) return toast('Kam se kam 2 members choose karo.');
+    const c={id:uid(),is_group:true,name,member_ids:[me().id,...members]};
+    DB.conversations.push(c); save(); this.closeGroupModal(); this.renderList(); this.openThread(c.id);
+    toast('Group "'+name+'" ban gaya 👥'); }
+};
+
+/* ================= PIC EDITOR (canvas) ================= */
+const Editor = { img:null, filterVal:'none', rotation:0, pendingFile:null,
+  open(file){ this.pendingFile=file; const url=URL.createObjectURL(file);
+    const img=new Image(); img.onload=()=>{ this.img=img; this.filterVal='none'; this.rotation=0;
+      $('editorModal').classList.remove('hidden'); this.draw(); };
+    img.onerror=()=>toast('Photo khul nahi payi, dusri try karo.'); img.src=url; },
+  draw(){ const c=$('editorCanvas'); if(!this.img) return;
+    const max=720, scale=Math.min(1,max/Math.max(this.img.width,this.img.height));
+    c.width=this.img.width*scale; c.height=this.img.height*scale;
+    const ctx=c.getContext('2d'); ctx.filter=this.filterVal;
+    ctx.save(); ctx.translate(c.width/2,c.height/2); ctx.rotate(this.rotation*Math.PI/180);
+    ctx.drawImage(this.img,-c.width/2,-c.height/2,c.width,c.height); ctx.restore(); },
+  filter(f){ this.filterVal=f; this.draw(); },
+  rotate(){ this.rotation=(this.rotation+90)%360; this.draw(); },
+  cropSquare(){ const c=$('editorCanvas'); const s=Math.min(c.width,c.height);
+    const tmp=document.createElement('canvas'); tmp.width=tmp.height=s;
+    tmp.getContext('2d').drawImage(c,(c.width-s)/2,(c.height-s)/2,s,s,0,0,s,s);
+    const img=new Image(); img.onload=()=>{this.img=img;this.rotation=0;this.draw();};
+    img.src=tmp.toDataURL('image/png'); toast('Square crop ho gaya ✂️'); },
+  addText(){ const t=$('editorText').value.trim(); if(!t) return;
+    const c=$('editorCanvas'), ctx=c.getContext('2d');
+    ctx.filter='none'; ctx.font=`900 ${Math.max(22,c.width/12)}px sans-serif`;
+    ctx.textAlign='center'; ctx.lineWidth=6; ctx.strokeStyle='rgba(0,0,0,.75)';
+    ctx.strokeText(t,c.width/2,c.height-28); ctx.fillStyle='#e8c476';
+    ctx.fillText(t,c.width/2,c.height-28); $('editorText').value=''; },
+  async send(){ try{ const dataUrl=$('editorCanvas').toDataURL('image/jpeg',0.9);
+      this.close(); await Chat.sendMedia(this.pendingFile,dataUrl);
+    }catch(e){ toast('Photo bhejne me dikkat: '+e.message); } },
+  close(){ $('editorModal').classList.add('hidden'); }
+};
+
+/* ================= NOTIFICATIONS ================= */
+const Notifications = { render(){ const list=me()?DB.notifications.filter(n=>n.user_id===me().id):[];
+    $('notifList').innerHTML=list.length?list.map(n=>
+      `<div class="notif ${n.read?'':'unread'}">${esc(n.text)}<br>
+       <span class="muted small">${new Date(n.created_at).toLocaleString('hi-IN')}</span></div>`).join('')
+      :`<div class="empty">🔔 Koi notification nahi hai abhi.</div>`;
+    list.forEach(n=>n.read=true); save(); App.updateBadge(); } };
+
+/* ================= ALIZA — SUPPORT AI =================
+   Do mode:
+   1) AI_ENDPOINT config ho to asal AI backend se jawab (POST {message} -> {reply}).
+   2) Endpoint na ho to built-in SUPPORT KNOWLEDGE BASE se step-by-step guide.
+      Ye knowledge base hai, AI ka fake claim nahi — UI me saaf label hai. */
+const ALIZA_KB = {
+  account: { title:'👤 Account help', keys:['account','login','signup','sign up','password','username','google','register','bhool'],
+    body:`Account banane / login ke steps:
+1) Pehli screen par "Sign Up" tab dabao.
+2) Naam, unique username (3-30 characters, sirf letters/numbers/dot/underscore) aur 6+ characters ka password bharo. Email optional hai.
+3) "Account banao" dabao — phir usi username + password se Login karo.
+4) Email diya tha to username ki jagah email likh kar bhi login ho jayega.
+5) Google login tabhi chalega jab owner ne Supabase me Google OAuth setup kiya ho.
+
+Problem ho to:
+• "Username pehle se liya hai" — dusra username choose karo, har username unique hota hai.
+• Password galat — caps-lock check karo; password reset ke liye owner ko mail karo: notxrocky007@gmail.com
+• Owner Sam ka account: username a8viiiiix (verified + Creator badge sirf unhi ko milta hai).` },
+  video: { title:'🎬 Video upload help', keys:['video','upload','reel','post','gallery','mp4'],
+    body:`Video upload ke steps:
+1) Neeche wale menu se "Videos" tab kholo.
+2) "Choose file" se gallery se video select karo (URL nahi chalega, file hi lagegi).
+3) Title likho, phir "Upload karo" dabao. Progress bar dikhega.
+4) Upload ke baad video Home feed, Reels aur tumhare profile grid — teeno jagah dikhegi.
+
+Problem ho to:
+• Sirf MP4 / WebM / MOV format chalega, max 100 MB.
+• File bahut badi hai to pehle compress karo ya chhoti clip banao.
+• Upar "Local Preview Mode" banner dikh raha hai to video sirf isi browser me rahegi — permanent ke liye owner ko Supabase setup karna hoga (README).
+• Net slow ho to upload beech me band mat karo, progress 100% hone do.` },
+  follow: { title:'➕ Follow help', keys:['follow','follower','following','unfollow'],
+    body:`Follow karne ke steps:
+1) Upar 🔍 search me username likho — exact match sabse upar aayega.
+2) User ke saamne "Follow" button dabao, ya profile khol kar "Follow karo" dabao.
+3) Follow hone par button "Following ✓" ho jayega. Dobara dabane se unfollow.
+4) Followers/Following count profile par dikhta hai.
+
+Fayda: jise tum follow karte ho use direct message jata hai; bina follow kiye message request me jata hai.` },
+  request: { title:'📩 Message request help', keys:['message request','request','chat','message','dm','group','view once','photo bhejna','pic'],
+    body:`Message / request ke steps:
+1) Kisi ki profile par "💬 Message" dabao, ya Chat tab se purani chat kholo.
+2) Agar tumne use follow nahi kiya (aur usne bhi tumhe nahi), to pehla message seedha nahi jayega — "message request" me jayega.
+3) Dusra user Chat tab me request dekh kar Accept karega, tab message pahunchega. Decline kare to nahi jayega.
+4) Photo/video bhejne ke liye 📎 dabao, gallery se choose karo. Photo pehle edit screen par khulegi — filter, square crop, rotate, text laga sakte ho, phir "Edit karke bhejo".
+5) "View once / View twice" select karke bhejo to media utni baar dekhne ke baad expire ho jayega.
+6) Group ke liye Chat tab me "+ Group banao", naam likho, kam se kam 2 members choose karo.` },
+  story: { title:'⭕ Story help', keys:['story','stories','status'],
+    body:`Story lagane ke steps:
+1) Home tab par sabse pehle wale "+" circle (Story lagao) ko dabao.
+2) Gallery se photo ya video choose karo — preview khulega.
+3) Gaana lagana ho to "🎵 Gaana lagao" dabao, Music Hub se copyright-free gaana chuno aur "Use in story" dabao. Gaane ka naam + artist sticker story par dikhega. Ya pehle Music Hub se gaana chun kar bhi story laga sakte ho.
+4) "Story lagao" dabao. Story 24 ghante tak dikhegi, phir apne aap hat jayegi.
+5) Kisi ki story dekhne ke liye uske circle par tap karo; gaana apne aap bajega (na baje to "▶ Gaana chalao" dabao), 🔊 Mute button se band kar sakte ho. 🤍 Like se story like, "Agli →" se agli story.
+
+Problem ho to: photo max 15 MB, video max 100 MB rakho.` },
+  settings: { title:'⚙️ Settings help', keys:['settings','logout','dp','bio','profile','qr','share','contact','support','email'],
+    body:`Profile / Settings ke steps:
+• DP badalna: Account tab → "DP badlo" → gallery se photo.
+• Bio edit: Account tab → "Bio edit".
+• Profile share: "↗ Share" se link copy/share hoga; "▦ QR Code" se tumhara apna QR banta hai, download bhi kar sakte ho. Har account ka QR alag hota hai.
+• Logout: upar ⚙️ Settings → "Logout karo".
+• Koi badi problem ho to owner ko mail karo: notxrocky007@gmail.com
+• Settings me mode bhi dikhta hai — "Local Preview" matlab data sirf isi browser me hai; "Supabase connected" matlab permanent hai.` },
+  caption: { title:'✍️ Caption / Hashtag help', keys:['caption','hashtag','tags','title likh'],
+    body:`Caption help:
+1) Neeche "Caption + Hashtag Generator" me apne video ka topic likho, e.g. "travel vlog".
+2) "Caption banao" dabao — caption + hashtags ready milenge, copy karke post me laga do.
+3) Ye generator browser me hi chalta hai (local tool), iske liye AI setup nahi chahiye.
+Tip: topic 2-4 shabdon me saaf likho, hashtags utne hi sahi banenge.` }
+};
+const Aliza = {
+  greeted:false,
+  status(){ const el=$('alizaStatus'); if(!el) return;
+    el.textContent = CFG.AI_ENDPOINT
+      ? '✅ Aliza AI backend connected hai. Apni problem likho, main guide karti hu.'
+      : 'ℹ️ AI backend abhi setup nahi hai (owner ko config.js me AI_ENDPOINT bharna hai — README dekho). Tab tak main built-in support guide se step-by-step help karti hu — ye knowledge base hai, fake AI nahi.'; },
+  greet(){ this.status(); if(this.greeted) return; this.greeted=true;
+    this.push('Namaste! Main Aliza hu, VYRO ki support assistant. 🙏\n'+
+      'Account, video upload, follow, message request, story, settings ya caption — jis cheez me dikkat ho, upar wala button dabao ya apni problem likh do. Main step-by-step guide kar dungi.',false); },
+  push(text, mine){ const box=$('alizaMessages');
+    box.innerHTML+=`<div class="msg ${mine?'me':''}">${mine?'':`<small>✦ Aliza — Support</small>`}${esc(text)}</div>`;
+    box.scrollTop=box.scrollHeight; },
+  topic(key){ this.greet(); const t=ALIZA_KB[key]; if(!t) return;
+    this.push(t.title,false); this.push(t.body,false);
+    if(key==='caption') $('captionTopic').focus(); },
+  match(q){ q=' '+q.toLowerCase()+' '; let best=null, bestScore=0;
+    for(const [key,t] of Object.entries(ALIZA_KB)){
+      let score=0; t.keys.forEach(k=>{ if(q.includes(k)) score+=k.length; });
+      if(score>bestScore){ bestScore=score; best=key; } }
+    return bestScore?best:null; },
+  async send(){ const q=$('alizaInput').value.trim(); if(!q) return;
+    this.greet(); $('alizaInput').value=''; this.push(q,true);
+    if(CFG.AI_ENDPOINT){ // Asal AI backend
+      try{ this.push('Soch rahi hu…',false);
+        const headers={'Content-Type':'application/json'};
+        if(CFG.AI_API_KEY) headers['Authorization']='Bearer '+CFG.AI_API_KEY;
+        const r=await fetch(CFG.AI_ENDPOINT,{method:'POST',headers,
+          body:JSON.stringify({message:q, context:'VYRO support. Hinglish me step-by-step jawab do. Owner Sam @a8viiiiix, contact notxrocky007@gmail.com.'})});
+        if(!r.ok) throw new Error('Server ne '+r.status+' diya');
+        const data=await r.json();
+        $('alizaMessages').lastElementChild.remove();
+        this.push(data.reply||data.text||'Jawab nahi mila, phir try karo.',false);
+      }catch(e){ this.push('AI backend se connect nahi ho paya ('+e.message+'). Tab tak built-in guide se help karti hu:',false);
+        const k=this.match(q); if(k) this.push(ALIZA_KB[k].body,false);
+        else this.push('Upar wale quick-help buttons me se apna topic choose karo, main step-by-step bata dungi.',false); }
+      return; }
+    // Built-in support knowledge base (AI claim nahi)
+    const k=this.match(q);
+    if(k){ this.push(ALIZA_KB[k].title+' — ye raha step-by-step guide:',false);
+      this.push(ALIZA_KB[k].body,false); }
+    else this.push('Samajh nahi payi ye wala sawal. 🙏 Upar wale buttons me se topic choose karo — Account, Video upload, Follow, Message request, Story, Settings ya Caption/Hashtag. Ya problem thoda aur saaf likho, e.g. "video upload nahi ho raha". Badi dikkat ho to owner ko mail karo: notxrocky007@gmail.com',false); },
+  caption(){ const topic=($('captionTopic').value||'').trim()||'naya video';
+    const words=topic.toLowerCase().replace(/[^a-z0-9\s]/g,'').split(/\s+/).filter(Boolean);
+    const tags=[...new Set([...words.map(w=>'#'+w),'#SamSocialStudio','#a8viiiiix','#reels','#viral','#trending'])].join(' ');
+    $('captionOut').textContent=
+      `${topic} 🔥\nPoora dekho, end me sabse best hai!\nFollow karo @a8viiiiix roz naye videos ke liye.\n\n${tags}`; }
+};
+
+/* ================= OWNER PANEL ================= */
+const Owner = { render(){
+    $('settingsMode').textContent = sb
+      ? 'Mode: Supabase connected — data permanent hai.'
+      : 'Mode: Local Preview — data sirf isi browser me hai, permanent nahi. Supabase setup ke liye README dekho.';
+    const box=$('ownerPanel'); const m=me();
+    if(!isOwnerUser(m)){ box.innerHTML=''; return; } // Sirf owner Sam ko
+    box.innerHTML=`<div class="upload-card"><h3>👑 Owner Control Panel</h3>
+      <p class="muted small">Users: ${DB.users.length} • Videos: ${DB.videos.length} • Stories: ${DB.stories.length} • Messages: ${DB.messages.length}</p>
+      <table class="owner-table"><tr><th>User</th><th>Status</th><th>Action</th></tr>
+      ${DB.users.map(u=>`<tr><td>@${esc(u.username)}${badges(u)}</td>
+        <td>${u.banned?'🚫 Banned':'✅ Active'}</td>
+        <td>${isOwnerUser(u)?'<span class="muted small">Owner</span>':
+          `<button class="btn btn-small ${u.banned?'btn-gold':'btn-danger'}" onclick="Owner.toggleBan('${u.id}')">${u.banned?'Unban':'Ban'}</button>`}</td></tr>`).join('')}
+      </table>
+      <h4>Videos manage karo</h4>
+      ${DB.videos.length?DB.videos.map(v=>`<div class="row-between"><span>${esc(v.title)} <span class="muted small">@${esc((userById(v.user_id)||{}).username||'')}</span></span>
+        <button class="btn btn-small btn-danger" onclick="Owner.deleteVideo('${v.id}')">Delete</button></div>`).join('')
+        :'<p class="muted small">Koi video nahi.</p>'}
+      <h4>Stories manage karo</h4>
+      ${DB.stories.length?DB.stories.map(s=>`<div class="row-between"><span>Story <span class="muted small">@${esc((userById(s.user_id)||{}).username||'')}</span></span>
+        <button class="btn btn-small btn-danger" onclick="Owner.deleteStory('${s.id}')">Delete</button></div>`).join('')
+        :'<p class="muted small">Koi story nahi.</p>'}
+      </div>`; },
+  async toggleBan(id){ const u=userById(id); if(!u||isOwnerUser(u)) return;
+    u.banned=!u.banned; save();
+    if(sb) sb.from('profiles').update({banned:u.banned}).eq('id',id).then(()=>{});
+    toast('@'+u.username+(u.banned?' ban ho gaya 🚫':' unban ho gaya ✅')); this.render(); },
+  async deleteVideo(id){ DB.videos=DB.videos.filter(v=>v.id!==id); save();
+    if(sb) sb.from('videos').delete().eq('id',id).then(()=>{});
+    toast('Video delete ho gayi.'); this.render(); },
+  async deleteStory(id){ DB.stories=DB.stories.filter(s=>s.id!==id); save();
+    if(sb) sb.from('stories').delete().eq('id',id).then(()=>{});
+    toast('Story delete ho gayi.'); this.render(); }
+};
+
+
+/* ================= VYRO EXTRAS ================= */
+const Theme={ toggle(){ const cur=document.documentElement.dataset.theme==='light'?'dark':'light';
+  document.documentElement.dataset.theme=cur;
+  try{localStorage.setItem('vyro_theme',cur)}catch(e){}
+  toast(cur==='light'?'Light mode on ☀️':'Dark mode on 🌙'); } };
+const Suggested={ render(){ const el=$('suggestedBox'); if(!el||!me()) return;
+  const sug=DB.users.filter(u=>u.id!==me().id&&!isFollowing(me().id,u.id)).slice(0,5);
+  const tags={}; DB.videos.forEach(v=>((v.title||'').match(/#\w+/g)||[]).forEach(t=>tags[t]=(tags[t]||0)+1));
+  const trending=Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  el.innerHTML=(sug.length?`<div class="upload-card"><h3>Suggested creators</h3>${sug.map(u=>
+    `<div class="user-row">${avatarHTML(u)}<div class="grow"><strong>@${esc(u.username)}</strong>${badges(u)}</div>
+     <button class="btn btn-gold btn-small" onclick="Follow.toggle('${u.id}');Feed.render()">Follow</button></div>`).join('')}</div>`:'')
+    +(trending.length?`<p class="muted small">🔥 Trending: ${trending.map(([t,c])=>esc(t)+' ('+c+')').join(' • ')}</p>`:''); } };
+const Explore={ render(){ const el=$('exploreBox'); if(!el) return;
+  el.innerHTML='<div class="skeleton"></div>';
+  setTimeout(()=>{ const top=[...DB.videos].sort((a,b)=>
+      DB.likes.filter(x=>x.video_id===b.id).length-DB.likes.filter(x=>x.video_id===a.id).length).slice(0,9);
+    el.innerHTML=top.length?`<h3>Trending on VYRO</h3><div class="grid">${top.map(v=>
+      v.media_type==='photo'||v.media_type==='carousel'
+      ?`<img loading="lazy" src="${esc((v.images||[v.url])[0])}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px" alt="">`
+      :`<video src="${esc(v.url)}" preload="metadata" muted playsinline></video>`).join('')}</div>`
+      :`<div class="empty">Explore khaali hai — pehli post Create tab se karo!</div>`; },350); } };
+const Posts={ async createPhoto(){ try{ if(!me()) return toast('Pehle login karo.');
+    const files=[...$('photoFiles').files]; if(!files.length) return toast('Gallery se photo choose karo.');
+    if(files.length>10) return toast('Carousel me max 10 photo.');
+    for(const f of files){ const e=validateFile(f,'image'); if(e) return toast(e); }
+    const images=[]; for(const f of files) images.push(await fileToDataURL(f));
+    const title=$('videoTitle').value.trim()||'Photo post';
+    DB.videos.push({id:uid(),user_id:me().id,title,url:images[0],images,
+      media_type:images.length>1?'carousel':'photo',created_at:Date.now()});
+    save(); $('photoFiles').value=''; Videos.render(); toast(images.length>1?'Carousel post ho gaya!':'Photo post ho gaya!');
+  }catch(e){ toast('Post fail: '+e.message); } } };
+const VideoEditor={ // Web par asal possible preview-level editing; export ke liye backend/ffmpeg chahiye
+  trim(){ const v=document.querySelector('#view-videos video, .reel video');
+    const a=prompt('Trim start (second):','0'), b=prompt('Trim end (second):','15');
+    if(a===null||b===null) return;
+    toast(`Trim set: ${a}s → ${b}s. Final export ke liye backend processing (ffmpeg) lagega — README dependency dekho.`); },
+  speed(){ const sp=prompt('Speed likho: 0.5 / 1 / 1.5 / 2','1.5'); if(!sp) return;
+    document.querySelectorAll('video').forEach(v=>v.playbackRate=parseFloat(sp)||1);
+    toast('Preview speed '+sp+'x ho gayi ⏩'); },
+  text(){ toast('Text overlay: photo editor me text asal lagta hai. Video par text burn karne ke liye backend ffmpeg processing lagegi (README).'); } };
+/* Stories extras */
+Stories.react=function(emoji){ const s=this.list[this.idx]; if(!s||!me()) return;
+  notify(s.user_id,'@'+me().username+' ne tumhari story par '+emoji+' react kiya'); toast('Reaction bhej diya '+emoji); };
+Stories.reply=function(){ const t=$('storyReply').value.trim(); const s=this.list[this.idx];
+  if(!t||!s) return; notify(s.user_id,'@'+me().username+' ka story reply: "'+t.slice(0,80)+'"');
+  $('storyReply').value=''; toast('Story reply bhej diya 💬'); };
+Stories.poll=function(){ const s=this.list[this.idx]; if(!s) return;
+  const ans=confirm('Poll: Haan ke liye OK, Nahi ke liye Cancel dabao');
+  (DB.pollVotes=DB.pollVotes||[]).push({story_id:s.id,user_id:me().id,answer:ans?'yes':'no'}); save();
+  notify(s.user_id,'@'+me().username+' ne tumhare poll me vote diya 📊'); toast('Vote ho gaya 📊'); };
+Stories.question=function(){ const s=this.list[this.idx]; if(!s) return;
+  const a=prompt('Question ka jawab likho:'); if(!a) return;
+  notify(s.user_id,'@'+me().username+' ka question jawab: "'+a.slice(0,80)+'"'); toast('Jawab bhej diya ❓'); };
+/* Chat extras */
+Chat.reactMsg=function(id){ const m=DB.messages.find(x=>x.id===id); if(m){m.reaction='❤️';save();this.renderThread();} };
+Chat.replyMsg=function(id){ const m=DB.messages.find(x=>x.id===id);
+  $('chatInput').value='↩ "'+(m.body||'media').slice(0,40)+'" — '; $('chatInput').focus(); };
+Chat.forwardMsg=function(id){ const m=DB.messages.find(x=>x.id===id); if(!m) return;
+  const target=prompt('Kis username ko forward karna hai?'); if(!target) return;
+  const u=userByUsername(target.replace('@','')); if(!u) return toast('Aisa user nahi mila.');
+  let c=DB.conversations.find(x=>!x.is_group&&x.member_ids.includes(me().id)&&x.member_ids.includes(u.id));
+  if(!c){c={id:uid(),is_group:false,name:'',member_ids:[me().id,u.id]};DB.conversations.push(c);}
+  DB.messages.push({id:uid(),conversation_id:c.id,sender_id:me().id,body:m.body||'',media_url:m.media_url||null,media_type:m.media_type||null,view_limit:0,seen_by:[],created_at:Date.now()});
+  save(); toast('@'+u.username+' ko forward ho gaya ↪'); };
+Chat.deleteMsg=function(id){ DB.messages=DB.messages.filter(x=>x.id!==id); save(); this.renderThread(); toast('Message delete ho gaya.'); };
+Chat.reportMsg=function(id){ (DB.reports=DB.reports||[]).push({id:uid(),message_id:id,by:me().id,reason:'chat report',created_at:Date.now()});
+  save(); toast('Report owner ko bhej di 🚩'); };
+Chat.searchMsgs=function(q){ return DB.messages.filter(m=>(m.body||'').toLowerCase().includes(String(q).toLowerCase())); };
+/* Aliza creative tools — endpoint ho to AI, warna labeled local templates */
+Aliza.creative=async function(kind){ this.greet();
+  const topic=prompt({ideas:'Kis topic par content ideas chahiye?',script:'Reel kis topic par hai?',
+    subtitles:'Subtitle kis language me chahiye?',translation:'Kya translate karna hai? Text likho:'}[kind]||'Topic likho:');
+  if(!topic) return; this.push(topic,true);
+  if(CFG.AI_ENDPOINT){ $('alizaInput').value=kind+': '+topic; return this.send(); }
+  const local={
+    ideas:`💡 "${topic}" par 5 ideas (local template — AI backend setup ke baad personalised ideas milenge):\n1) 3 galtiyan jo sab karte hain\n2) Pehle vs ab transformation\n3) 30-second quick tutorial\n4) Myth vs sach\n5) Apna real experience/result dikhao`,
+    script:`🎬 Reel script template — "${topic}":\n0-2s Hook: "Ruko! ${topic} me ye galti mat karna"\n2-15s Problem + step-by-step solution dikhao\n15-25s Result/proof\n25-30s CTA: "Follow karo @a8viiiiix, roz naye videos"`,
+    subtitles:`💬 Subtitles: asal auto-captions ke liye speech-to-text backend (Whisper jaisi service) lagega — AI_ENDPOINT setup karo (README). Tab tak caption manually likh kar video title me lagao; generator neeche hai.`,
+    translation:`🌐 Translation ke liye AI backend setup zaroori hai (config.js AI_ENDPOINT, README steps). Bina setup ke main galat translation nahi dungi.`};
+  this.push(local[kind]||'',false); };
+/* Creator dashboard */
+const Dashboard={ render(){ const m=me(); if(!m) return;
+  const mine=DB.videos.filter(v=>v.user_id===m.id);
+  const likes=DB.likes.filter(l=>mine.some(v=>v.id===l.video_id)).length;
+  const comments=DB.comments.filter(c=>mine.some(v=>v.id===c.video_id)).length;
+  const saves=DB.saves.filter(x=>mine.some(v=>v.id===x.video_id)).length;
+  $('dashboardBox').innerHTML=`<div class="stats">
+    <div><b>${mine.length}</b><span>Posts</span></div>
+    <div><b>${followerIds(m.id).length}</b><span>Followers</span></div>
+    <div><b>${likes}</b><span>Likes</span></div>
+    <div><b>${comments}</b><span>Comments</span></div>
+    <div><b>${saves}</b><span>Saves</span></div></div>`;
+  const c=$('dashChart'); if(!c) return; const ctx=c.getContext('2d');
+  const data=[mine.length,followerIds(m.id).length,likes,comments,saves];
+  const labels=['Posts','Followers','Likes','Comments','Saves'];
+  const max=Math.max(...data,1); ctx.clearRect(0,0,c.width,c.height);
+  data.forEach((v,i)=>{ const h=(v/max)*170, x=40+i*95;
+    const g=ctx.createLinearGradient(0,200-h,0,200); g.addColorStop(0,'#22d3ee'); g.addColorStop(1,'#8b5cf6');
+    ctx.fillStyle=g; ctx.fillRect(x,200-h,56,h);
+    ctx.fillStyle='#a7a3b8'; ctx.font='13px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(labels[i],x+28,222); ctx.fillText(String(v),x+28,190-h); }); } };
+/* External-dependency features — UI entry + saaf dependency, fake working claim nahi */
+const More={ render(){ $('moreBox').innerHTML=[
+  ['🎙️ Live','Live streaming ke liye streaming service lagegi (Mux / Cloudflare Stream / LiveKit). Setup steps README me hain. Bina uske live start nahi hoga — fake live nahi dikhayenge.'],
+  ['📞 Voice / Video Calling','LiveKit Cloud joda gaya hai (free Build plan: 5,000 participant-min/month, hard cap — surprise bill nahi). Chat khol kar 📞/🎥 dabao. Account + token setup README me hai; setup na ho to call button saaf message dega, fake call nahi.'],
+  ['👥 Communities / Broadcast / Notes','Communities, broadcast channel, polls aur notes ka data schema ready hai (supabase/schema.sql). Supabase setup ke baad ye asal chalenge; local preview me sirf entry hai.'],
+  ['🔐 Facebook Login','Facebook login ke liye Meta app + Supabase me Facebook provider setup lagega (README exact steps). Google + username/password pehle se ready hain.']
+ ].map(([t,d])=>`<div class="upload-card dep-card"><h3>${t}</h3><p class="muted">${d}</p>
+   <button class="btn btn-ghost btn-small" onclick="toast('Ye feature external setup ke baad chalega — README me exact steps hain.')">Setup kaise karein?</button></div>`).join('')
+  + `<div class="upload-card"><h3>🎵 Music Hub</h3>
+     <p class="muted">Jamendo, Openverse, Internet Archive, Pixabay aur Free Music Archive — sirf licensed/CC gaane, license aur credit ke saath.</p>
+     <button class="btn btn-gold btn-small" onclick="App.go('music')">Music Hub kholo</button></div>`; } };
+
+/* ================= MUSIC HUB =================
+   Sirf licensed / Creative Commons sources. Copyright wala gaana embed nahi hota.
+   - Jamendo: free API (non-commercial), client_id config.js me; sirf CC BY / CC BY-SA tracks.
+   - Openverse: bina key chalega (limit ke saath); sirf CC0/PDM/CC BY/CC BY-SA.
+   - Internet Archive: free API; sirf CC0/CC BY/CC BY-SA licenseurl wale items.
+   - Pixabay / Free Music Archive: audio API nahi hai — owner track download karke
+     apne storage par host kare aur config.js list me add kare.
+   NC (non-commercial) aur ND (no-derivatives) tracks har source par filter hote hain. */
+const Music = {
+  source:'all', tracks:[], loading:false, query:'',
+  sources:[['all','Sab'],['jamendo','Jamendo'],['openverse','Openverse'],
+    ['archive','Archive'],['pixabay','Pixabay'],['fma','Free Music Archive'],['saved','Saved']],
+  chips:['happy','travel','lofi','workout','romantic','motivational','party','calm'],
+  licenseOk(url){ const u=String(url||'').toLowerCase();
+    return /creativecommons\.org\/(licenses\/(by|by-sa)\/|publicdomain\/)/.test(u); },
+  licenseName(url){ const u=String(url||'').toLowerCase();
+    if(u.includes('publicdomain/zero')) return 'CC0';
+    if(u.includes('publicdomain/mark')) return 'Public Domain';
+    const m=u.match(/licenses\/(by-sa|by)\/([\d.]+)/);
+    return m ? ('CC '+m[1].toUpperCase()+' '+m[2]) : 'CC'; },
+  credit(t){ return `🎵 "${t.title}" by ${t.artist} (${t.license}) — ${t.source_url}`; },
+  async fetchJSON(url){ const r=await fetch(url);
+    if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); },
+  async fromJamendo(q){
+    const id=(CFG.JAMENDO_CLIENT_ID||'').trim();
+    if(!id) return {setup:'Jamendo setup baki hai: devportal.jamendo.com par free account + app banao, client_id config.js me JAMENDO_CLIENT_ID me bharo.'};
+    const p=new URLSearchParams({client_id:id,format:'json',limit:'100',audioformat:'mp32',
+      imagesize:'200',order:q?'relevance':'popularity_month'});
+    if(q) p.set('search',q);
+    const d=await this.fetchJSON('https://api.jamendo.com/v3.0/tracks/?'+p);
+    if(d.headers && d.headers.status==='failed') throw new Error(d.headers.error_message||'Jamendo error');
+    return {tracks:(d.results||[]).filter(t=>this.licenseOk(t.license_ccurl)).map(t=>({
+      id:'jamendo:'+t.id, source:'Jamendo', title:t.name||'Untitled', artist:t.artist_name||'Unknown',
+      audio_url:t.audio, image:t.image||'', duration:t.duration||0,
+      license:this.licenseName(t.license_ccurl), license_url:t.license_ccurl,
+      source_url:t.shareurl||('https://www.jamendo.com/track/'+t.id)}))}; },
+  async fromOpenverse(q){
+    const p=new URLSearchParams({license_type:'commercial',category:'music',page_size:'20'});
+    p.set('q',q||'music');
+    const headers={}; const cid=(CFG.OPENVERSE_CLIENT_ID||'').trim();
+    if(cid) headers['Authorization']='Bearer '+cid;
+    const r=await fetch('https://api.openverse.org/v1/audio/?'+p,{headers});
+    if(r.status===429) throw new Error('Openverse free limit khatam (200/day bina key). Kal try karo ya client register karo.');
+    if(!r.ok) throw new Error('Openverse HTTP '+r.status);
+    const d=await r.json();
+    return {tracks:(d.results||[])
+      .filter(t=>['cc0','pdm','by','by-sa'].includes(String(t.license||'').toLowerCase()) && t.url)
+      .map(t=>({id:'openverse:'+t.id, source:'Openverse', title:t.title||'Untitled',
+        artist:t.creator||'Unknown', audio_url:t.url, image:'',
+        duration:t.duration?Math.round(t.duration/1000):0,
+        license:('CC '+String(t.license).toUpperCase()+' '+(t.license_version||'')).trim(),
+        license_url:t.license_url||'', source_url:t.foreign_landing_url||'',
+        attribution:t.attribution||''}))}; },
+  async fromArchive(q){
+    const words=String(q||'music').replace(/[+\-!(){}[\]^"~*?:\\\/]/g,' ').trim()||'music';
+    const query=`(${words}) AND mediatype:audio AND licenseurl:*creativecommons*`;
+    const p=new URLSearchParams({q:query,rows:'8',output:'json'});
+    ['identifier','title','creator','licenseurl'].forEach(f=>p.append('fl[]',f));
+    const d=await this.fetchJSON('https://archive.org/advancedsearch.php?'+p);
+    const docs=((d.response||{}).docs||[]).filter(x=>this.licenseOk(x.licenseurl));
+    const out=[];
+    for(const doc of docs.slice(0,6)){
+      try{ const meta=await this.fetchJSON('https://archive.org/metadata/'+encodeURIComponent(doc.identifier));
+        const files=(meta.files||[]).filter(f=>/\.mp3$/i.test(f.name||'') && !f.private);
+        if(!files.length) continue;
+        const f=files[0];
+        out.push({id:'archive:'+doc.identifier+'/'+f.name, source:'Internet Archive',
+          title:f.title||doc.title||f.name, artist:Array.isArray(doc.creator)?doc.creator[0]:(doc.creator||'Unknown'),
+          audio_url:'https://archive.org/download/'+encodeURIComponent(doc.identifier)+'/'+encodeURIComponent(f.name),
+          image:'', duration:0, license:this.licenseName(doc.licenseurl), license_url:doc.licenseurl,
+          source_url:'https://archive.org/details/'+doc.identifier});
+      }catch(e){/* ek item fail ho to baki chalein */}
+    }
+    return {tracks:out}; },
+  fromManual(list,sourceName,setupMsg,q){
+    const items=Array.isArray(list)?list:[];
+    if(!items.length) return {setup:setupMsg};
+    const needle=String(q||'').toLowerCase();
+    return {tracks:items
+      .filter(t=>t && t.url && (!needle || (t.title+' '+t.artist).toLowerCase().includes(needle)))
+      .map((t,i)=>({id:sourceName.toLowerCase()+':'+i+':'+t.title, source:sourceName,
+        title:t.title||'Untitled', artist:t.artist||'Unknown', audio_url:t.url, image:t.image||'',
+        duration:t.duration||0, license:t.license||'Licensed', license_url:t.license_url||'',
+        source_url:t.source_url||''}))}; },
+  async load(){
+    if(this.loading) return; this.loading=true;
+    const status=$('musicStatus'), list=$('musicList');
+    status.textContent='Gaane dhoondh raha hoon…'; list.innerHTML='<div class="skeleton"></div>';
+    const q=this.query;
+    const jobs={
+      jamendo:()=>this.fromJamendo(q), openverse:()=>this.fromOpenverse(q),
+      archive:()=>this.fromArchive(q),
+      pixabay:()=>Promise.resolve(this.fromManual(CFG.PIXABAY_TRACKS,'Pixabay',
+        'Pixabay ka audio API nahi hai. pixabay.com/music se track download karke apne storage par host karo, phir config.js ke PIXABAY_TRACKS me add karo.',q)),
+      fma:()=>Promise.resolve(this.fromManual(CFG.FMA_TRACKS,'Free Music Archive',
+        'Free Music Archive ka API nahi hai. CC BY/CC0 track download karke apne storage par host karo, phir config.js ke FMA_TRACKS me credit ke saath add karo.',q))
+    };
+    const wanted=this.source==='all' ? Object.keys(jobs) : [this.source];
+    const notes=[]; let tracks=[];
+    if(this.source==='saved'){
+      tracks=DB.savedAudio.filter(s=>!me()||s.user_id===me().id).map(s=>s.track);
+    } else {
+      const results=await Promise.allSettled(wanted.map(k=>jobs[k]()));
+      results.forEach((r,i)=>{ const name=wanted[i];
+        if(r.status==='fulfilled'){ if(r.value.setup) notes.push(r.value.setup);
+          tracks=tracks.concat(r.value.tracks||[]); }
+        else notes.push(name+' se gaane nahi mile ('+r.reason.message+').'); });
+    }
+    // duplicate hatao
+    const seen=new Set(); this.tracks=tracks.filter(t=>t.audio_url && !seen.has(t.id) && seen.add(t.id));
+    this.loading=false;
+    status.innerHTML=notes.map(n=>'⚠️ '+esc(n)).join('<br>');
+    this.renderList();
+  },
+  render(){
+    $('musicSourceTabs').innerHTML=this.sources.map(([k,label])=>
+      `<button class="tab ${this.source===k?'active':''}" onclick="Music.setSource('${k}')">${label}</button>`).join('');
+    $('musicChips').innerHTML=this.chips.map(c=>
+      `<button class="action-btn" onclick="Music.chip('${c}')">${c}</button>`).join('');
+    if(!this.tracks.length && !this.loading) this.load(); else this.renderList();
+  },
+  setSource(k){ this.source=k; this.tracks=[]; this.render(); this.load(); },
+  chip(c){ $('musicSearch').value=c; this.query=c; this.load(); },
+  search(){ this.query=$('musicSearch').value.trim(); this.load(); },
+  fmtDur(s){ if(!s) return ''; const m=Math.floor(s/60), r=Math.floor(s%60);
+    return m+':'+String(r).padStart(2,'0'); },
+  isSaved(t){ return DB.savedAudio.some(s=>s.track.id===t.id && (!me()||s.user_id===me().id)); },
+  renderList(){
+    const el=$('musicList'); if(!el) return;
+    if(!this.tracks.length){
+      el.innerHTML=`<div class="empty">🎵 ${this.source==='saved'
+        ? 'Koi saved audio nahi hai. Kisi gaane par Save dabao.'
+        : 'Is search par licensed gaana nahi mila. Dusra word try karo ya source badlo.'}</div>`;
+      return; }
+    el.innerHTML=this.tracks.map((t,i)=>`<div class="music-card">
+      ${t.image?`<img class="music-thumb" src="${esc(t.image)}" alt="" loading="lazy">`:'<div class="music-thumb music-note">🎵</div>'}
+      <div style="flex:1;min-width:0">
+        <strong>${esc(t.title)}</strong>
+        <p class="muted small">${esc(t.artist)} • ${esc(t.source)}${t.duration?' • '+this.fmtDur(t.duration):''}</p>
+        <p class="muted small"><span class="chip">${esc(t.license)}</span>
+          ${t.source_url?`<a href="${esc(t.source_url)}" target="_blank" rel="noopener">Source / credit</a>`:''}</p>
+        <div class="editor-tools">
+          <button class="btn btn-small btn-ghost" onclick="Music.preview(${i})">▶ Preview</button>
+          <button class="btn btn-small btn-gold" onclick="Music.useInReel(${i})">Use in reel</button>
+          <button class="btn btn-small btn-gold" onclick="Music.useInStory(${i})">Use in story</button>
+          <button class="btn btn-small btn-ghost" onclick="Music.toggleSave(${i})">${this.isSaved(t)?'🔖 Saved':'Save audio'}</button>
+        </div>
+      </div></div>`).join('');
+  },
+  preview(i){ const t=this.tracks[i]; if(!t) return;
+    const p=$('musicPlayer'); p.src=t.audio_url; p.classList.remove('hidden');
+    p.play().catch(()=>toast('Preview play nahi hua — network ya format dikkat hai.'));
+    toast('▶ '+t.title+' — '+t.artist); },
+  toggleSave(i){ const t=this.tracks[i]; if(!t||!me()) return toast('Pehle login karo.');
+    const idx=DB.savedAudio.findIndex(s=>s.track.id===t.id && s.user_id===me().id);
+    if(idx>=0){ DB.savedAudio.splice(idx,1); toast('Saved se hataya.'); }
+    else { DB.savedAudio.unshift({user_id:me().id,track:t,saved_at:Date.now()}); toast('Audio save ho gaya 🔖'); }
+    save(); if(this.source==='saved') this.load(); else this.renderList(); },
+  useInReel(i){ const t=this.tracks[i]; if(!t) return;
+    DB.selectedAudio={...t, credit:this.credit(t)}; save();
+    toast('🎵 Reel ke liye chuna: '+t.title+' — caption me credit jayega.');
+    App.go('videos'); },
+  useInStory(i){ const t=this.tracks[i]; if(!t) return;
+    DB.storyAudio={...t, credit:this.credit(t)}; save();
+    const p=$('musicPlayer'); if(p) p.pause();
+    if(Stories.pending){ App.go('home'); Stories.renderComposer();
+      toast('🎵 Gaana story par lag gaya — ab "Story lagao" dabao.'); }
+    else { App.go('home');
+      toast('🎵 Gaana chuna: '+t.title+' — ab pic/video chuno, story par lagega.');
+      document.getElementById('storyFile').click(); } },
+  clearSelected(){ DB.selectedAudio=null; save(); this.renderSelected(); },
+  renderSelected(){ const box=$('selectedAudioBox'); if(!box) return;
+    const t=DB.selectedAudio;
+    box.innerHTML=t?`<div class="upload-card"><strong>🎵 Reel audio:</strong> ${esc(t.title)} — ${esc(t.artist)}
+      <p class="muted small">${esc(t.license)} • Credit caption me rakho: ${esc(t.credit||this.credit(t))}</p>
+      <button class="btn btn-small btn-ghost" onclick="Music.clearSelected()">Hatado</button></div>`:''; }
+};
+
+/* ================= CALLING (LiveKit Cloud) =================
+   Asal WebRTC call LiveKit room se hoti hai. Token Supabase Edge Function
+   deta hai (secret server par hi rehta hai). Incoming ringing Supabase
+   Realtime broadcast se aati hai. Config na ho to setup message — fake
+   call kabhi nahi dikhta. */
+const Calls = {
+  room:null, kind:'video', convId:null, peerLabel:'', startedAt:0, timer:null,
+  muted:false, camOn:true, incoming:null, signalChannel:null, ringTimeout:null,
+  configured(){ return !!((CFG.LIVEKIT_URL||'').trim() && (CFG.LIVEKIT_TOKEN_ENDPOINT||'').trim()
+    && window.LivekitClient); },
+  setupMsg(){ return 'Calling setup baki hai: LiveKit Cloud par free project banao, '
+    + 'Supabase Edge Function (livekit-token) deploy karo, phir config.js me '
+    + 'LIVEKIT_URL + LIVEKIT_TOKEN_ENDPOINT bharo. Exact steps README me hain.'; },
+  roomName(convId){ return 'vyro-' + String(convId).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,48); },
+  fmtDur(sec){ sec=Math.max(0,Math.round(sec||0));
+    return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); },
+  logHistory(entry){ DB.callHistory.unshift({id:uid(), at:Date.now(), ...entry});
+    DB.callHistory=DB.callHistory.slice(0,100); save(); this.renderHistory(); },
+  renderHistory(){ const el=$('callHistory'); if(!el) return;
+    const mine=DB.callHistory.filter(h=>!me()||h.user_id===me().id);
+    el.innerHTML=mine.length?mine.slice(0,20).map(h=>`<div class="user-row">
+      <div class="avatar">${h.kind==='video'?'🎥':'📞'}</div>
+      <div class="grow"><strong>${esc(h.peer||'Call')}</strong>
+      <p class="muted small">${h.direction==='incoming'?'Incoming':h.direction==='missed'?'Missed':'Outgoing'}
+      • ${h.kind==='video'?'Video':'Audio'} • ${esc(h.status||'')}
+      ${h.duration_sec?'• '+this.fmtDur(h.duration_sec):''}
+      • ${new Date(h.at).toLocaleString('hi-IN')}</p></div></div>`).join('')
+      :`<div class="empty">📞 Abhi koi call nahi hui. Chat khol kar 📞 ya 🎥 dabao.</div>`; },
+  /* ---- Signaling (incoming ringing) ---- */
+  initSignaling(){ if(!sb||!me()||this.signalChannel) return;
+    try{ const ch=sb.channel('vyro-call-'+me().username.toLowerCase());
+      ch.on('broadcast',{event:'call'},({payload})=>this.onSignal(payload));
+      ch.subscribe(); this.signalChannel=ch;
+    }catch(e){ console.warn('Call signaling init fail',e); } },
+  async sendSignal(toUsername,payload){ if(!sb||!toUsername) return;
+    try{ const ch=sb.channel('vyro-call-'+String(toUsername).toLowerCase());
+      await new Promise(res=>{ ch.subscribe(s=>{ if(s==='SUBSCRIBED') res(); });
+        setTimeout(res,2500); });
+      await ch.send({type:'broadcast',event:'call',payload});
+      sb.removeChannel(ch);
+    }catch(e){ console.warn('Call signal fail',e); } },
+  onSignal(p){ if(!p||!me()) return;
+    if(p.type==='invite' && p.to===me().username){
+      if(this.room){ this.sendSignal(p.fromUsername,{type:'busy',to:p.fromUsername}); return; }
+      this.incoming=p;
+      $('incomingTitle').textContent='@'+p.fromUsername;
+      $('incomingSub').textContent=(p.kind==='video'?'🎥 Video':'📞 Audio')+' call aa rahi hai…';
+      $('incomingAvatar').textContent=(p.fromUsername||'?')[0].toUpperCase();
+      $('incomingCall').classList.remove('hidden');
+      clearTimeout(this.ringTimeout);
+      this.ringTimeout=setTimeout(()=>{ if(this.incoming===p){
+        this.logHistory({user_id:me().id,peer:'@'+p.fromUsername,kind:p.kind,
+          direction:'missed',status:'Missed',duration_sec:0});
+        this.incoming=null; $('incomingCall').classList.add('hidden'); } },45000);
+    }
+    if(p.type==='cancel' && this.incoming && p.fromUsername===this.incoming.fromUsername){
+      clearTimeout(this.ringTimeout);
+      this.logHistory({user_id:me().id,peer:'@'+p.fromUsername,kind:this.incoming.kind,
+        direction:'missed',status:'Missed',duration_sec:0});
+      this.incoming=null; $('incomingCall').classList.add('hidden');
+      toast('Call cancel ho gayi.'); }
+    if((p.type==='decline'||p.type==='busy') && this.room && !this.startedAt){
+      toast(p.type==='busy'?'Dusra user dusri call par hai.':'Call decline kar di gayi.');
+      this.end(p.type==='busy'?'Busy':'Declined'); }
+  },
+  /* ---- Call start / accept / decline ---- */
+  async start(kind){ if(!me()) return toast('Pehle login karo.');
+    const conv=DB.conversations.find(c=>c.id===Chat.activeId);
+    if(!conv) return toast('Pehle kisi ki chat kholo, phir call karo.');
+    if(!this.configured()){ toast(this.setupMsg()); return; }
+    if(this.room) return toast('Ek call pehle se chal rahi hai.');
+    this.kind=kind; this.convId=conv.id; this.peerLabel=Chat.convTitle(conv);
+    // Dusre ko ringing bhejo (group me sab members ko)
+    const others=conv.member_ids.filter(id=>id!==me().id)
+      .map(id=>userById(id)).filter(Boolean);
+    others.forEach(u=>this.sendSignal(u.username,{type:'invite',to:u.username,
+      fromUsername:me().username,kind,convId:conv.id,
+      room:this.roomName(conv.id),group:!!conv.is_group}));
+    await this.join(this.roomName(conv.id),kind,'outgoing'); },
+  async acceptIncoming(){ const p=this.incoming; if(!p) return;
+    clearTimeout(this.ringTimeout); this.incoming=null;
+    $('incomingCall').classList.add('hidden');
+    if(!this.configured()){ toast(this.setupMsg()); return; }
+    this.kind=p.kind; this.convId=p.convId; this.peerLabel='@'+p.fromUsername;
+    await this.join(p.room,p.kind,'incoming'); },
+  declineIncoming(){ const p=this.incoming; if(!p) return;
+    clearTimeout(this.ringTimeout); this.incoming=null;
+    $('incomingCall').classList.add('hidden');
+    this.sendSignal(p.fromUsername,{type:'decline',to:p.fromUsername,fromUsername:me().username});
+    this.logHistory({user_id:me().id,peer:'@'+p.fromUsername,kind:p.kind,
+      direction:'incoming',status:'Declined',duration_sec:0});
+    toast('Call decline kar di.'); },
+  async fetchToken(room){ const headers={'Content-Type':'application/json'};
+    if(CFG.SUPABASE_ANON_KEY) headers['apikey']=CFG.SUPABASE_ANON_KEY;
+    try{ if(sb){ const {data}=await sb.auth.getSession();
+      if(data.session) headers['Authorization']='Bearer '+data.session.access_token; } }catch(e){}
+    const r=await fetch(CFG.LIVEKIT_TOKEN_ENDPOINT,{method:'POST',headers,
+      body:JSON.stringify({room,identity:me().username,name:me().name||me().username})});
+    if(!r.ok) throw new Error('Token server HTTP '+r.status);
+    const d=await r.json(); if(!d.token) throw new Error('Token nahi mila');
+    return d.token; },
+  async join(roomName,kind,direction){
+    const LK=window.LivekitClient;
+    this.direction=direction; this.startedAt=0; this.muted=false; this.camOn=(kind==='video');
+    $('callTitle').textContent=(kind==='video'?'🎥 ':'📞 ')+this.peerLabel;
+    $('callStatus').textContent='Connect ho raha hai…';
+    $('remoteGrid').innerHTML=''; $('localPreview').innerHTML='';
+    $('callWait').classList.remove('hidden');
+    $('callScreen').classList.remove('hidden'); this.syncButtons();
+    try{
+      const token=await this.fetchToken(roomName);
+      const room=new LK.Room({adaptiveStream:true,dynacast:true});
+      this.room=room;
+      room.on(LK.RoomEvent.TrackSubscribed,(track,pub,participant)=>{
+        const el=track.attach();
+        el.dataset.participant=participant.identity;
+        if(track.kind==='video'){ el.className='remote-video'; $('remoteGrid').appendChild(el); }
+        else { el.className='remote-audio'; $('remoteGrid').appendChild(el); }
+        $('callWait').classList.add('hidden'); this.markConnected(); this.updateStatus(); });
+      room.on(LK.RoomEvent.TrackUnsubscribed,(track)=>{ track.detach().forEach(el=>el.remove()); });
+      room.on(LK.RoomEvent.ParticipantConnected,()=>{ this.markConnected(); this.updateStatus(); });
+      room.on(LK.RoomEvent.ParticipantDisconnected,(participant)=>{
+        document.querySelectorAll('[data-participant="'+CSS.escape(participant.identity)+'"]')
+          .forEach(el=>el.remove()); this.updateStatus(); });
+      room.on(LK.RoomEvent.Disconnected,()=>{ if(this.room) this.finish('ended'); });
+      await room.connect(CFG.LIVEKIT_URL,token);
+      await room.localParticipant.setMicrophoneEnabled(true);
+      if(kind==='video'){
+        const pub=await room.localParticipant.setCameraEnabled(true);
+        if(pub&&pub.track){ const el=pub.track.attach(); el.muted=true;
+          el.className='local-video'; $('localPreview').appendChild(el); } }
+      this.updateStatus();
+      // 45 sec me koi na aaye to outgoing call band + history
+      if(direction==='outgoing') setTimeout(()=>{
+        if(this.room===room && !this.startedAt){ toast('Koi join nahi hua — call band.');
+          this.end('No answer'); } },45000);
+    }catch(e){ console.error(e);
+      toast('Call connect nahi hui: '+e.message+' (LiveKit/token setup check karo)');
+      this.finish('Failed'); } },
+  markConnected(){ if(!this.startedAt){ this.startedAt=Date.now();
+      this.timer=setInterval(()=>this.updateStatus(),1000); } },
+  updateStatus(){ if(!this.room) return;
+    const n=this.room.numParticipants||(1+this.room.remoteParticipants.size);
+    $('callStatus').textContent=this.startedAt
+      ? this.fmtDur((Date.now()-this.startedAt)/1000)+' • '+n+' log call par'
+      : 'Ringing… dusre ke join ka wait karo'; },
+  syncButtons(){ $('muteBtn').textContent=this.muted?'🔇':'🎙️';
+    $('muteBtn').classList.toggle('off',this.muted);
+    $('camBtn').textContent=this.camOn?'🎥':'🚫';
+    $('camBtn').classList.toggle('off',!this.camOn); },
+  async toggleMute(){ if(!this.room) return;
+    try{ this.muted=!this.muted;
+      await this.room.localParticipant.setMicrophoneEnabled(!this.muted);
+      this.syncButtons(); toast(this.muted?'Mute ho gaya 🔇':'Mic on 🎙️');
+    }catch(e){ toast('Mic badal nahi paya: '+e.message); } },
+  async toggleCamera(){ if(!this.room) return;
+    try{ this.camOn=!this.camOn;
+      const pub=await this.room.localParticipant.setCameraEnabled(this.camOn);
+      $('localPreview').innerHTML='';
+      if(this.camOn&&pub&&pub.track){ const el=pub.track.attach(); el.muted=true;
+        el.className='local-video'; $('localPreview').appendChild(el); }
+      this.syncButtons(); toast(this.camOn?'Camera on 🎥':'Camera off');
+    }catch(e){ toast('Camera badal nahi paya: '+e.message); } },
+  end(status){ // caller cancel kare to dusre ki ringing bhi band ho
+    if(this.direction==='outgoing' && !this.startedAt && this.convId){
+      const conv=DB.conversations.find(c=>c.id===this.convId);
+      if(conv) conv.member_ids.filter(id=>id!==me().id).map(id=>userById(id)).filter(Boolean)
+        .forEach(u=>this.sendSignal(u.username,{type:'cancel',to:u.username,fromUsername:me().username})); }
+    this.finish(status||'ended'); },
+  finish(status){ const wasRoom=this.room; this.room=null;
+    clearInterval(this.timer); this.timer=null;
+    if(wasRoom){ try{ wasRoom.disconnect(); }catch(e){} }
+    $('callScreen').classList.add('hidden');
+    $('remoteGrid').innerHTML=''; $('localPreview').innerHTML='';
+    if(me()&&this.peerLabel) this.logHistory({user_id:me().id,peer:this.peerLabel,
+      kind:this.kind,direction:this.direction||'outgoing',
+      status:status==='ended'?'Completed':status,
+      duration_sec:this.startedAt?(Date.now()-this.startedAt)/1000:0});
+    this.startedAt=0; this.peerLabel=''; this.convId=null; }
+};
+window.Calls=Calls;
+
+/* ================= INIT ================= */
+(function init(){
+  try{
+    if(!sb) $('setupBanner').classList.remove('hidden');
+    $('storyFile').addEventListener('change',e=>{ if(e.target.files[0]) Stories.add(e.target.files[0]); e.target.value=''; });
+    $('chatMedia').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value='';
+      if(!f) return; const err=validateFile(f,'media'); if(err) return toast(err);
+      if(f.type.startsWith('image/')) Editor.open(f); // pic pehle edit, phir bhejo
+      else Chat.sendMedia(f, await fileToDataURL(f)); });
+    // Profile deep-link: #@username
+    const hash=decodeURIComponent(location.hash||'');
+    if(hash.startsWith('#@') && me()){ const u=userByUsername(hash.slice(2));
+      if(u){ App.enter(); Profile.open(u.id); return; } }
+    if(sb){ sb.auth.getSession().then(async ({data})=>{
+      if(data.session){ await App.loadSupabaseProfile(data.session.user); App.enter(); } }).catch(()=>{}); }
+    else if(me()) App.enter();
+  }catch(e){ console.error(e); toast('App load me dikkat: '+e.message); }
+})();
