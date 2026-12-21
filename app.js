@@ -1719,3 +1719,19 @@ Chat.blockRequest=function(id){ const r=(DB.requests||[]).find(x=>String(x.id)==
   r.status='declined'; save();
   if(sb) sb.from('blocks').insert({blocker_id:me().id,blocked_id:r.from_id}).then(()=>{},()=>{});
   toast('Block kar diya.'); Chat.showRequests(); if(Chat.renderList) Chat.renderList(); };
+Chat.showSpam=function(){
+  let d=document.getElementById('reqPage'); if(!d){Chat.showRequests();d=document.getElementById('reqPage');}
+  const spam=(DB.requests||[]).filter(r=>me()&&String(r.to_id)===String(me().id)&&r.status==='spam');
+  const row=r=>{const u=userById(r.from_id); if(!u)return '';
+    return `<button class="req-row" onclick="Chat.openRequest('${r.id}')">${avatarHTML(u)}
+    <span class="grow"><strong>${esc(u.username)}</strong><span>New message${Chat._reqAge(r.created_at)}</span></span></button>`;};
+  d.innerHTML=`<div class="req-top"><button onclick="Chat.showRequests()">←</button><h2>Spam</h2>
+    <button class="req-edit" onclick="Chat.reqEdit()">Edit</button></div>
+    <p class="req-note" style="text-align:left;padding:8px 16px 16px;color:#a8a8a8">Requests containing messages that may be offensive or unwanted are moved to this folder.</p>
+    ${spam.map(row).join('')}
+    <p class="req-old">Spam requests older than 30 days aren't shown. <b>See all</b></p>
+    <button class="req-deleteall" onclick="Chat.deleteAllSpam()">Delete all</button>`;
+};
+Chat.deleteAllSpam=function(){ if(!confirm('Saari spam requests delete kar dein?'))return;
+  (DB.requests||[]).forEach(r=>{if(me()&&String(r.to_id)===String(me().id)&&r.status==='spam')r.status='declined';});
+  save(); Chat.showSpam(); };
