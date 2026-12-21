@@ -1,12 +1,12 @@
 :root{
-  --bg:#06060a; --bg2:#101018; --card:#14141f; --card2:#1c1c2a; /* Deep Black + Dark Graphite */
+  --bg:#000; --bg2:#0a0a0a; --card:#0d0d0d; --card2:#141414; /* Deep Black + Dark Graphite */
   --text:#f4f1e8; --muted:#a7a3b8; --gold:#a78bfa; --gold2:#8b5cf6; /* Electric Purple */
   --accent:#22d3ee; /* Neon Blue */ --danger:#ff5c6c; --ok:#3ddc97; --border:#2a2a42;
   --radius:18px; --nav-h:68px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:radial-gradient(1000px 500px at 80% -10%,#2e1065 0,transparent 60%),radial-gradient(800px 400px at 0 0,#083344 0,transparent 55%),var(--bg);
+body{background:#000;
   color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh}
 a{color:var(--gold)} .hidden{display:none!important} .muted{color:var(--muted)} .small{font-size:.82rem}
 .center{text-align:center} .break{word-break:break-all} .gold{color:var(--gold)}
