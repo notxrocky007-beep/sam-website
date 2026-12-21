@@ -413,3 +413,7 @@ img{loading:lazy}
 .reels{scroll-snap-type:y mandatory;overflow-y:auto;height:100dvh;scroll-behavior:smooth}
 .reel{scroll-snap-align:start;height:100dvh}
 .post-card{border:0;background:#000}
+#view-reels{padding:0}
+.reels{height:calc(100dvh - 64px)}
+.reel{height:calc(100dvh - 64px);position:relative;background:#000}
+.insta-embed iframe{width:100%;height:100%}
