@@ -697,7 +697,10 @@ const Chat = { activeId:null,
       `<button class="action-btn" onclick="Chat.quick('${t}')">${t}</button>`).join('');
     const box=$('threadMessages'); box.scrollTop=box.scrollHeight;
     const head=$('threadTitle'); if(head&&this.activeId){ const c=DB.conversations.find(x=>x.id===this.activeId);
-      head.textContent=(c?this.convTitle(c):'')+' • online status Supabase Realtime ke baad live hoga'; } },
+      const other=c&&!c.is_group?userById(c.member_ids.find(id=>id!==me().id)):null;
+      head.innerHTML=other?`${esc(other.name||other.username)}<br><span class="muted small">${esc(other.username)}</span>`
+        :esc(c?this.convTitle(c):'');
+      const ta=$('threadAvatar'); if(ta) ta.innerHTML=other?avatarHTML(other):''; } },
   // Follow nahi kiya to message request me jayega
   gateCheck(conv){ if(conv.is_group) return true;
     const other=conv.member_ids.find(id=>id!==me().id);
