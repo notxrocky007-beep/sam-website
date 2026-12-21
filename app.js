@@ -1672,7 +1672,7 @@ Chat.showRequests=function(){
       <span class="grow"><strong>${esc(u.name||u.username)}</strong>
       <span>Sent a message${Chat._reqAge(r.created_at)}</span></span></button>`; };
   d.innerHTML=`<div class="req-top"><button onclick="document.getElementById('reqPage').remove()">←</button>
-    <h2>Message requests</h2><button class="req-edit" onclick="Chat.reqEdit()">Edit</button></div>
+    <h2>Message requests</h2></div>
     <p class="req-note">Open a request to see more info about who's messaging you. They won't know you've seen it until you accept. <b>Decide who can message you</b></p>
     ${fresh.map(row).join('')}
     <button class="req-row req-spam" onclick="Chat.showSpam()"><span class="avatar">⛔</span>
@@ -1723,7 +1723,7 @@ Chat.showSpam=function(){
     return `<button class="req-row" onclick="Chat.openRequest('${r.id}')">${avatarHTML(u)}
     <span class="grow"><strong>${esc(u.username)}</strong><span>New message${Chat._reqAge(r.created_at)}</span></span></button>`;};
   d.innerHTML=`<div class="req-top"><button onclick="Chat.showRequests()">←</button><h2>Spam</h2>
-    <button class="req-edit" onclick="Chat.reqEdit()">Edit</button></div>
+    </div>
     <p class="req-note" style="text-align:left;padding:8px 16px 16px;color:#a8a8a8">Requests containing messages that may be offensive or unwanted are moved to this folder.</p>
     ${spam.map(row).join('')}
     <p class="req-old">Spam requests older than 30 days aren't shown. <b>See all</b></p>
