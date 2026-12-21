@@ -10,6 +10,10 @@ const INSTAGRAM_URL = CFG.INSTAGRAM_URL || 'https://www.instagram.com/a8viiiiix?
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// Bahar ke API se aaya text kabhi HTML entity me hota hai ("Paul &amp; Manuel") —
+// screen par asal akshar dikhao, entity nahi.
+const decodeEntities = s => { const t=document.createElement('textarea');
+  t.innerHTML=String(s ?? ''); return t.value; };
 const isOwnerUser = u => !!u && (String(u.username||'').toLowerCase() === OWNER_USERNAME || String(u.email||'').toLowerCase() === OWNER_EMAIL);
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.remove('hidden');
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'),3400); }
@@ -158,7 +162,10 @@ const Auth = {
 /* ================= APP SHELL ================= */
 const App = {
   view:'home', profileUserId:null,
-  go(view){ this.view=view;
+  go(view, mine){ this.view=view;
+    // Bottom Profile tab (mine=true) hamesha APNI profile khole — dusre ki
+    // profile dekhne ke baad bhi wahi atka na rahe.
+    if(view==='account' && mine && me()){ this.profileUserId=me().id; Profile.tab='Posts'; }
     ['home','reels','videos','chat','search','notifications','lyra','account','settings','dashboard','more','music']
       .forEach(v=>$('view-'+v).classList.toggle('hidden', v!==view));
     document.querySelectorAll('[data-nav]').forEach(b=>
@@ -178,6 +185,7 @@ const App = {
     if(view==='videos') Music.renderSelected();
     window.scrollTo(0,0); },
   enter(){ $('authView').classList.add('hidden'); $('appView').classList.remove('hidden');
+    const sp=$('splash'); if(sp) sp.classList.add('hide');
     this.profileUserId = me() ? me().id : null; this.updateBadge(); this.go('home');
     if(window.Calls) Calls.initSignaling(); },
   updateBadge(){ const n = me() ? DB.notifications.filter(x=>x.user_id===me().id && !x.read).length : 0;
@@ -195,7 +203,12 @@ const App = {
       if(fo.data) DB.follows=fo.data;
       try{ const nt=await sb.from('notes').select('*'); if(nt.data) DB.notes=nt.data; }catch(e){}
       try{ const nf=await sb.from('notifications').select('*').eq('user_id',authUser.id).order('created_at',{ascending:false});
-        if(nf.data) DB.notifications=nf.data.map(n=>({...n,created_at:new Date(n.created_at).getTime()})); }catch(e){}
+        if(nf.data){ // Server list se local list REPLACE mat karo — jo notification
+          // server par nahi gayi (RLS) wo reload par gayab ho jati thi. Merge karo.
+          const server=nf.data.map(n=>({...n,created_at:new Date(n.created_at).getTime()}));
+          const local=(DB.notifications||[]).filter(n=>n.user_id===authUser.id
+            && !server.some(s=>s.id===n.id || (s.text===n.text && Math.abs(s.created_at-n.created_at)<120000)));
+          DB.notifications=[...server,...local].sort((a,b)=>b.created_at-a.created_at); } }catch(e){}
       const convIds=(cm.data||[]).map(x=>x.conversation_id);
       if(convIds.length){
         const [cv,allm,ms]=await Promise.all([
@@ -400,7 +413,7 @@ const Reels = { soundOn:false, observer:null,
     if(v.paused) v.play().catch(()=>{}); },
   render(keep){ const el=$('reelsList'); const top=keep?el.scrollTop:0;
     if(!DB.videos.length){ el.innerHTML=`<div class="empty" style="height:100%;display:grid;place-items:center">
-      🎞️ Reels khaali hain — Videos tab se upload karo, yahan full-screen chalegi.</div>`; return; }
+      🎞️ Reels khaali hain — Create tab se upload karo, yahan full-screen chalegi.</div>`; return; }
     el.innerHTML=[...DB.videos].reverse().map(v=>{ const u=userById(v.user_id); const m=me();
       const liked=m&&DB.likes.some(x=>x.video_id===v.id&&x.user_id===m.id);
       const saved=m&&DB.saves.some(x=>x.video_id===v.id&&x.user_id===m.id);
@@ -490,7 +503,8 @@ const Videos = {
 
 /* ================= PROFILE ================= */
 const Profile = {
-  open(userId){ App.profileUserId=userId; App.go('account'); },
+  open(userId){ if(App.profileUserId!==userId) this.tab='Posts';
+    App.profileUserId=userId; App.go('account'); },
   profileURL(u){ return location.origin+location.pathname+'#@'+u.username; },
   render(userId){ const u=userById(userId)||me(); const box=$('profileBox'); if(!u){box.innerHTML='';return;}
     const m=me(); const isMe=m&&m.id===u.id; const owner=isOwnerUser(u);
@@ -519,12 +533,12 @@ const Profile = {
                 <button class="btn btn-ghost btn-small" onclick="Chat.startWith('${u.id}')">Message</button>`}
       </div>
       <div class="insta-highlights">
-        <button class="story" onclick="document.getElementById('storyFile').click()"><div class="story-ring"><div class="avatar-fallback">+</div></div><span>New</span></button>
+        ${isMe?`<button class="story" onclick="document.getElementById('storyFile').click()"><div class="story-ring"><div class="avatar-fallback">+</div></div><span>New</span></button>`:''}
         <button class="story" onclick="Profile.showQR('${u.id}')"><div class="story-ring"><div class="avatar-fallback">▦</div></div><span>QR</span></button>
         ${isMe?`<button class="story" onclick="App.go('dashboard')"><div class="story-ring"><div class="avatar-fallback">📊</div></div><span>Dashboard</span></button>
         <button class="story" onclick="Profile.togglePrivate()"><div class="story-ring"><div class="avatar-fallback">${u.is_private?'🔒':'🌐'}</div></div><span>${u.is_private?'Private':'Public'}</span></button>`:''}
       </div></div>
-      <div class="tabs" style="margin-top:1rem">${['Posts','Reels','Tagged','Saved','Pinned','Highlights'].map((t,i)=>
+      <div class="tabs" style="margin-top:1rem">${(isMe?['Posts','Reels','Tagged','Saved','Pinned','Highlights']:['Posts','Reels','Tagged','Highlights']).map((t,i)=>
         `<button class="tab ${Profile.tab===t?'active':''}" onclick="Profile.setTab('${t}')">${t}</button>`).join('')}</div>
       <div class="grid">${Profile.tabList(u,myVideos).length?Profile.tabList(u,myVideos).map(v=>v.media_type==='photo'||v.media_type==='carousel'?`<img loading="lazy" src="${esc((v.images||[v.url])[0])}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px" alt="">`:`<video src="${esc(v.url)}" preload="metadata" muted playsinline title="${esc(v.title)}"></video>`).join(''):''}
       ${Profile.tabList(u,myVideos).length?'':`<div class="empty" style="grid-column:1/-1">Is tab me abhi kuch nahi hai.</div>`}</div>`; },
@@ -552,27 +566,87 @@ const Profile = {
           await sb.from('profiles').update({avatar:url}).eq('id',me().id); } }
       me().avatar=url; save(); this.render(me().id); toast('DP badal gayi!');
     }catch(e){ toast('DP upload fail: '+e.message); } },
-  async editBio(){ const bio=prompt('Apni bio likho (max 160 characters):', me().bio||'');
-    if(bio===null) return; me().bio=bio.slice(0,160); save();
-    if(sb) sb.from('profiles').update({bio:me().bio}).eq('id',me().id).then(()=>{});
-    this.render(me().id); toast('Bio update ho gayi!'); },
+  // Edit profile: asal modal form (prompt() kai browser/PWA me khulta hi nahi tha,
+  // isliye button dead lagta tha).
+  editBio(){ this.openEditProfile(); },
+  openEditProfile(){ const m=me(); if(!m) return toast('Pehle login karo.');
+    const owner=isOwnerUser(m);
+    $('editName').value=m.name||'';
+    $('editBio').value=owner?INSTAGRAM_URL:(m.bio||'');
+    $('editBio').disabled=owner;
+    $('editBioNote').classList.toggle('hidden',!owner);
+    $('editLink').value=owner?'':((m.links||[])[0]||'');
+    $('editLink').disabled=owner;
+    $('editProfileModal').classList.remove('hidden'); },
+  closeEditProfile(){ $('editProfileModal').classList.add('hidden'); },
+  async saveEditProfile(){ const m=me(); if(!m) return;
+    const owner=isOwnerUser(m);
+    const name=$('editName').value.trim().slice(0,60);
+    if(name) m.name=name;
+    if(!owner){ m.bio=$('editBio').value.trim().slice(0,160);
+      const link=$('editLink').value.trim().slice(0,200);
+      m.links=link?[link]:[]; }
+    save(); this.closeEditProfile(); this.render(m.id);
+    if(sb){ const {error}=await sb.from('profiles')
+      .update(owner?{name:m.name}:{name:m.name,bio:m.bio,links:m.links}).eq('id',m.id);
+      if(error){ toast('Profile yahan save hua, server par nahi gaya — net check karke dobara save karo.'); return; } }
+    toast('Profile update ho gaya!'); },
   async share(userId){ const u=userById(userId); const url=this.profileURL(u);
     try{ if(navigator.share) await navigator.share({title:'@'+u.username+' — VYRO',url});
       else{ await navigator.clipboard.writeText(url); toast('Profile link copy ho gaya!'); } }catch(e){} },
-  async showQR(userId){ const u=userById(userId); const url=this.profileURL(u);
+  // QR: pehle page par loaded library, na chale to dusre free CDN se
+  // qrcode-generator load karke khud canvas par modules banao.
+  // Ek CDN fail ho to bhi asal scan hone wala QR banta hai.
+  _qrLibPromise:null,
+  loadQRLib(){ if(window.QRCode&&QRCode.toCanvas) return Promise.resolve('node');
+    if(typeof window.qrcode==='function') return Promise.resolve('gen');
+    if(this._qrLibPromise) return this._qrLibPromise;
+    const cdns=[
+      'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',
+      'https://unpkg.com/qrcode-generator@1.4.4/qrcode.min.js',
+      'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js'];
+    this._qrLibPromise=(async()=>{ for(const src of cdns){
+      try{ await new Promise((res,rej)=>{ const s=document.createElement('script');
+          s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+        if(window.QRCode&&QRCode.toCanvas) return 'node';
+        if(typeof window.qrcode==='function') return 'gen';
+      }catch(e){/* agla CDN try karo */} }
+      this._qrLibPromise=null; return null; })();
+    return this._qrLibPromise; },
+  drawQRModules(canvas,url){ const qr=window.qrcode(0,'M');
+    qr.addData(url); qr.make();
+    const n=qr.getModuleCount(), size=canvas.width, quiet=2;
+    const cell=Math.floor(size/(n+quiet*2)), off=Math.floor((size-cell*n)/2);
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,size,size); ctx.fillStyle='#111';
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++)
+      if(qr.isDark(r,c)) ctx.fillRect(off+c*cell,off+r*cell,cell,cell); },
+  async showQR(userId){ const u=userById(userId); if(!u) return;
+    const url=this.profileURL(u); this._qrUsername=u.username;
     $('qrTitle').textContent='@'+u.username+' ka QR'; $('qrUrl').textContent=url;
     $('qrModal').classList.remove('hidden');
     const canvas=$('qrCanvas');
-    try{ if(window.QRCode && QRCode.toCanvas) await QRCode.toCanvas(canvas,url,{width:240,margin:2});
-      else throw new Error('no lib'); }
-    catch(e){ // Canvas fallback: simple pattern + URL text (library load na ho to)
-      const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,240,240);
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#111'; ctx.font='13px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('QR ban raha hai…',canvas.width/2,canvas.height/2);
+    try{ const lib=await this.loadQRLib();
+      if(lib==='node') await QRCode.toCanvas(canvas,url,{width:240,margin:2});
+      else if(lib==='gen') this.drawQRModules(canvas,url);
+      else throw new Error('no lib');
+    }catch(e){ ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
       ctx.fillStyle='#111'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center';
       ctx.fillText('@'+u.username,120,105); ctx.font='11px sans-serif';
-      ctx.fillText('QR library load nahi hui',120,130); ctx.fillText(url.slice(0,38),120,150); } },
+      ctx.fillText('QR abhi nahi ban paya — net check karke',120,130);
+      ctx.fillText('dobara kholo, ya neeche wala link share karo.',120,148); } },
   closeQR(){ $('qrModal').classList.add('hidden'); },
-  downloadQR(){ const a=document.createElement('a'); a.download='sam-profile-qr.png';
-    a.href=$('qrCanvas').toDataURL('image/png'); a.click(); }
+  downloadQR(){ try{ const a=document.createElement('a');
+      a.download='vyro-'+(this._qrUsername||'profile')+'-qr.png';
+      a.href=$('qrCanvas').toDataURL('image/png');
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('QR download ho gaya!');
+    }catch(e){ toast('QR download nahi hua — screenshot le lo ya link share karo.'); } }
 };
 const Follow = { async toggle(userId){ if(!me()) return toast('Pehle login karo.');
     if(me().id===userId) return;
@@ -754,7 +828,10 @@ const Chat = { activeId:null,
   declineRequest(id){ const r=DB.requests.find(x=>x.id===id); if(r) r.status='declined';
     save(); this.renderList(); toast('Request decline kar di.'); },
   openGroupModal(){ $('groupModal').classList.remove('hidden');
-    $('groupMembers').innerHTML=DB.users.filter(u=>me()&&u.id!==me().id).map(u=>
+    // Khud ko list se hatao — id ke saath username bhi, taaki duplicate
+    // @a8viiiiix account (alag id, wahi username) bhi selectable na aaye.
+    $('groupMembers').innerHTML=DB.users.filter(u=>me()&&u.id!==me().id
+      && String(u.username||'').toLowerCase()!==String(me().username||'').toLowerCase()).map(u=>
       `<label class="user-row" style="cursor:pointer"><input type="checkbox" class="group-member" value="${u.id}" style="width:auto">
        <span class="grow">@${esc(u.username)}${badges(u)}</span></label>`).join('')
       ||'<p class="muted">Group ke liye pehle kuch users chahiye.</p>'; },
@@ -805,7 +882,11 @@ const Notifications = { render(){ const list=me()?DB.notifications.filter(n=>n.u
       `<div class="notif ${n.read?'':'unread'}">${esc(n.text)}<br>
        <span class="muted small">${new Date(n.created_at).toLocaleString('hi-IN')}</span></div>`).join('')
       :`<div class="empty">🔔 Koi notification nahi hai abhi.</div>`;
-    list.forEach(n=>n.read=true); save(); App.updateBadge(); } };
+    // Dekhne par sirf read mark hota hai, delete/hide nahi — list waisi ki waisi rehti hai.
+    const unread=list.filter(n=>!n.read);
+    list.forEach(n=>n.read=true); save(); App.updateBadge();
+    if(sb) unread.filter(n=>/^[0-9a-f-]{36}$/i.test(n.id)).forEach(n=>
+      sb.from('notifications').update({read:true}).eq('id',n.id).then(()=>{})); } };
 
 /* ================= ALIZA — SUPPORT AI =================
    Do mode:
@@ -827,7 +908,7 @@ Problem ho to:
 • Owner Sam ka account: username a8viiiiix (verified + Creator badge sirf unhi ko milta hai).` },
   video: { title:'🎬 Video upload help', keys:['video','upload','reel','post','gallery','mp4'],
     body:`Video upload ke steps:
-1) Neeche wale menu se "Videos" tab kholo.
+1) Neeche wale menu se "Create" tab kholo.
 2) "Choose file" se gallery se video select karo (URL nahi chalega, file hi lagegi).
 3) Title likho, phir "Upload karo" dabao. Progress bar dikhega.
 4) Upload ke baad video Home feed, Reels aur tumhare profile grid — teeno jagah dikhegi.
@@ -1271,20 +1352,22 @@ const Music = {
         'Free Music Archive ka API nahi hai. CC BY/CC0 track download karke apne storage par host karo, phir config.js ke FMA_TRACKS me credit ke saath add karo.',q))
     };
     const wanted=this.source==='all' ? Object.keys(jobs) : [this.source];
-    const notes=[]; let tracks=[];
+    let tracks=[], anyFail=false;
     if(this.source==='saved'){
       tracks=DB.savedAudio.filter(s=>!me()||s.user_id===me().id).map(s=>s.track);
     } else {
       const results=await Promise.allSettled(wanted.map(k=>jobs[k]()));
-      results.forEach((r,i)=>{ const name=wanted[i];
-        if(r.status==='fulfilled'){ if(r.value.setup) notes.push(r.value.setup);
-          tracks=tracks.concat(r.value.tracks||[]); }
-        else notes.push(name+' se gaane nahi mile ('+r.reason.message+').'); });
+      results.forEach(r=>{ // setup/dev warnings user ko kabhi mat dikhao —
+        // source fail ho to bas chup-chaap baaki sources ke gaane dikhao.
+        if(r.status==='fulfilled') tracks=tracks.concat(r.value.tracks||[]);
+        else anyFail=true; });
     }
-    // duplicate hatao
+    // duplicate hatao + HTML entity saaf karo ("Paul &amp; Manuel" -> "Paul & Manuel")
     const seen=new Set(); this.tracks=tracks.filter(t=>t.audio_url && !seen.has(t.id) && seen.add(t.id));
+    this.tracks.forEach(t=>{ t.title=decodeEntities(t.title); t.artist=decodeEntities(t.artist); });
     this.loading=false;
-    status.innerHTML=notes.map(n=>'⚠️ '+esc(n)).join('<br>');
+    status.textContent=(!this.tracks.length && anyFail && this.source!=='saved')
+      ? 'Abhi gaane load nahi ho paye — net check karke thodi der baad phir try karo.' : '';
     this.renderList();
   },
   render(){
@@ -1548,12 +1631,20 @@ window.Calls=Calls;
       if(!f) return; const err=validateFile(f,'media'); if(err) return toast(err);
       if(f.type.startsWith('image/')) Editor.open(f); // pic pehle edit, phir bhejo
       else Chat.sendMedia(f, await fileToDataURL(f)); });
+    // Session check tak splash rehta hai, login form flash nahi hota.
+    const showAuth=()=>{ const sp=$('splash'); if(sp) sp.classList.add('hide');
+      $('authView').classList.remove('hidden'); };
     // Profile deep-link: #@username
     const hash=decodeURIComponent(location.hash||'');
     if(hash.startsWith('#@') && me()){ const u=userByUsername(hash.slice(2));
       if(u){ App.enter(); Profile.open(u.id); return; } }
     if(sb){ sb.auth.getSession().then(async ({data})=>{
-      if(data.session){ await App.loadSupabaseProfile(data.session.user); App.enter(); } }).catch(()=>{}); }
+        if(data.session){ await App.loadSupabaseProfile(data.session.user); App.enter(); }
+        else showAuth(); }).catch(()=>showAuth()); }
     else if(me()) App.enter();
-  }catch(e){ console.error(e); toast('App load me dikkat: '+e.message); }
+    else showAuth();
+  }catch(e){ console.error(e);
+    const sp=$('splash'); if(sp) sp.classList.add('hide');
+    if($('appView').classList.contains('hidden')) $('authView').classList.remove('hidden');
+    toast('App load me dikkat: '+e.message); }
 })();

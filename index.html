@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-<script src="config.js?v=40"></script>
+<script src="config.js?v=41"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -34,7 +34,11 @@
   <div class="splash-name">VYRO</div><div class="splash-tag">Create. Connect. Explore. Dominate.</div>
 </div>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('vyro_theme')||'dark'}catch(e){}
-setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add('hide')},1100);</script>
+/* Splash session-check tak rehta hai (login flash band); app.js boot na ho to
+   8 sec baad fallback: splash hatao, app na khula ho to login dikhao. */
+setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add('hide');
+  var app=document.getElementById('appView'),auth=document.getElementById('authView');
+  if(app&&auth&&app.classList.contains('hidden'))auth.classList.remove('hidden')},8000);</script>
 
 <div id="setupBanner" class="setup-banner hidden" role="alert">
   ⚠️ <strong>Local Preview Mode:</strong> Supabase config nahi hai, isliye data sirf isi browser me save hoga — <strong>permanent nahi hai</strong>. Permanent data ke liye README ke steps se Supabase setup karke <code>config.js</code> me URL + anon key bharo.
@@ -42,7 +46,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 </div>
 
 <!-- ============ AUTH ============ -->
-<section id="authView" class="auth-view">
+<section id="authView" class="auth-view hidden">
   <div class="auth-card">
     <svg viewBox="0 0 64 64" class="logo-svg" aria-label="VYRO logo"><rect width="64" height="64" rx="16" fill="#0a0a12"/><path d="M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z" fill="#8b5cf6"/></svg>
     <h1 class="vyro-wordmark">VYRO</h1>
@@ -287,7 +291,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
     <button data-nav="search" class="nav-btn" onclick="App.go('search')"><span>🧭</span>Explore</button>
     <button data-nav="videos" class="nav-btn create-btn" onclick="App.go('videos')"><span>＋</span>Create</button>
     <button data-nav="reels" class="nav-btn" onclick="App.go('reels')"><span>🎞️</span>Reels</button>
-    <button data-nav="account" class="nav-btn" onclick="App.go('account')"><span>👤</span>Profile</button>
+    <button data-nav="account" class="nav-btn" onclick="App.go('account',true)"><span>👤</span>Profile</button>
   </nav>
 </div>
 
@@ -351,6 +355,24 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <input type="text" id="commentInput" placeholder="Comment likho…" onkeydown="if(event.key==='Enter')Comments.add()">
       <button class="btn btn-gold btn-small" onclick="Comments.add()">Post</button>
     </div>
+  </div>
+</div>
+
+<div id="editProfileModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="row-between"><strong>Edit profile</strong>
+      <button class="icon-btn" onclick="Profile.closeEditProfile()">✕</button></div>
+    <label class="field">Naam
+      <input id="editName" type="text" maxlength="60" placeholder="Tumhara naam">
+    </label>
+    <label class="field">Bio
+      <input id="editBio" type="text" maxlength="160" placeholder="Apni bio likho (max 160 characters)">
+    </label>
+    <p id="editBioNote" class="muted small hidden">Owner bio me Instagram link fixed hai, isliye bio yahan badal nahi sakti.</p>
+    <label class="field">Link <span class="muted small">(optional)</span>
+      <input id="editLink" type="url" maxlength="200" placeholder="https://…">
+    </label>
+    <button class="btn btn-gold" onclick="Profile.saveEditProfile()">Save karo</button>
   </div>
 </div>
 
@@ -430,7 +452,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=40"></script>
-<script src="app.js?v=40"></script>
+<script src="tools.js?v=41"></script>
+<script src="app.js?v=41"></script>
 </body>
 </html>
