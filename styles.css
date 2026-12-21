@@ -263,3 +263,6 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 .insta-bio{font-size:.92rem;line-height:1.45;padding:.2rem 0 .7rem;word-break:break-word}
 .insta-actions{display:flex;gap:.5rem}.insta-actions .btn{flex:1}
 .insta-highlights{display:flex;gap:1rem;padding:1rem 0 .4rem;overflow-x:auto}
+.topbar{position:sticky;top:0;z-index:50}
+.top-actions{margin-left:auto}
+.msg-corner{font-size:1.25rem;transform:rotate(-8deg)}
