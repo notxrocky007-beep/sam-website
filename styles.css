@@ -474,3 +474,7 @@ body{font-family:Inter,Roboto,system-ui,sans-serif}
 .note-btns button{background:none;border:1px solid #444;border-radius:99px;padding:10px 22px;color:#fff;font-size:18px}
 .note-foot{display:flex;justify-content:space-between;align-items:center;margin-top:120px}
 .note-share{background:#3b4a8f;color:#fff;border:0;border-radius:99px;padding:14px 34px;font-size:16px}
+#noteEditor{z-index:9999;overflow-y:auto}
+.note-dp .avatar,.note-dp img{width:110px!important;height:110px!important;border-radius:50%;object-fit:cover}
+.note-bubble-ed{margin-top:60px}
+.note-foot{margin-top:60px}
