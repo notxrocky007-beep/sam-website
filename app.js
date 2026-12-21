@@ -1757,3 +1757,4 @@ Actions.share=function(videoId){ const url=location.origin+location.pathname+'#v
     </div></div>`;
   el.onclick=e=>{ if(e.target===el) el.remove(); };
   document.body.appendChild(el); };
+Stories.addText=function(){ const t=prompt('Text likho'); if(t) document.getElementById('storyTextOverlay').textContent=t; };
