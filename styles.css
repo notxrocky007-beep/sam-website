@@ -357,3 +357,5 @@ body{background:#000}
 .msg{width:fit-content;max-width:75%}
 #threadMessages{overflow-y:auto;flex:1;min-height:0}
 #chatThread{display:flex;flex-direction:column}
+.msg-actions{display:none}
+.msg.show-actions .msg-actions{display:block;position:absolute;bottom:100%;right:0}
