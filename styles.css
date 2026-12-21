@@ -449,3 +449,5 @@ img{loading:lazy}
 .filter-circles button{width:72px;height:72px;border-radius:50%;border:3px solid #444;background:linear-gradient(135deg,#7b5cff,#ff5ca8);color:#fff;font-size:11px;flex:0 0 auto}
 .filter-tabs{display:flex;gap:22px;overflow-x:auto;color:#999;padding:8px 4px}
 .filter-tabs strong{color:#fff}
+*{scroll-behavior:auto}
+img,video{content-visibility:auto}
