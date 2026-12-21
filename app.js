@@ -386,9 +386,6 @@ const Feed = { tab:'foryou', limit:10,
   setTab(t){ this.tab=t; this.limit=10; this.render(); },
   more(){ this.limit+=10; this.render(); },
   render(){ const el=$('feedList'); Suggested.render();
-    const hs=$('homeStats'); if(hs&&me()){ const m=me();
-      hs.innerHTML=`<button onclick="FollowList.show('followers')"><strong>${followerIds(m.id).length}</strong><span>Followers</span></button>
-      <button onclick="FollowList.show('following')"><strong>${followingIds(m.id).length}</strong><span>Following</span></button>`; }
     let list=[...DB.videos].reverse();
     if(this.tab==='following'&&me()) list=list.filter(v=>isFollowing(me().id,v.user_id)||v.user_id===me().id);
     list.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
