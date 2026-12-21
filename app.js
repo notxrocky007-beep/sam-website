@@ -1354,7 +1354,7 @@ const Music = {
       fma:()=>Promise.resolve(this.fromManual(CFG.FMA_TRACKS,'Free Music Archive',
         'Free Music Archive ka API nahi hai. CC BY/CC0 track download karke apne storage par host karo, phir config.js ke FMA_TRACKS me credit ke saath add karo.',q))
     };
-    const wanted=this.source==='all' ? Object.keys(jobs) : [this.source];
+    const wanted=this.source==='all' ? ['jamendo'] : [this.source];
     let tracks=[], anyFail=false;
     if(this.source==='saved'){
       tracks=DB.savedAudio.filter(s=>!me()||s.user_id===me().id).map(s=>s.track);
