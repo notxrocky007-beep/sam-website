@@ -1782,3 +1782,4 @@ if('Notification' in window && Notification.permission==='default') Notification
 window.notifyRing=function(title){ try{ const a=new Audio('https://cdn.pixabay.com/audio/2022/03/10/audio_2c8a7a5c6e.mp3'); a.play(); }catch(e){}
   if('Notification' in window && Notification.permission==='granted') new Notification('VYRO',{body:title}); };
 document.addEventListener('click',e=>{ if(e.target.closest('#threadTitle,#threadAvatar')){ const c=DB.conversations.find(x=>x.id===Chat.activeId); if(c&&!c.is_group){ const other=c.member_ids.find(id=>id!==me().id); if(other) Profile.open(other); } } });
+Chat.setNote=function(){ App.go('music'); toast('Song chuno, note par lagega'); };
