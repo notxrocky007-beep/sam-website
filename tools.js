@@ -4,7 +4,7 @@
   const load = src => { const s=document.createElement('script'); s.src=src; s.async=true; document.head.appendChild(s); };
   // PWA: service worker (phone me app jaisa install)
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()));caches&&caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{}));
+    window.addEventListener('load', () => { navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{}); if(window.caches) caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{}); });
   }
   // Push notification — OneSignal free (onesignal.com par Web app banao, App ID config me)
   if ((CFG.ONESIGNAL_APP_ID||'').trim()) {
