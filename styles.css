@@ -417,3 +417,10 @@ img{loading:lazy}
 .reels{height:calc(100dvh - 64px)}
 .reel{height:calc(100dvh - 64px);position:relative;background:#000}
 .insta-embed iframe{width:100%;height:100%}
+.reel video{width:100%;height:100%;object-fit:cover;background:#000}
+.reel-actions{position:absolute;right:10px;bottom:90px;display:flex;flex-direction:column;gap:18px;text-align:center;color:#fff;z-index:3}
+.reel-actions button{background:none;border:0;font-size:28px;color:#fff;cursor:pointer}
+.reel-actions small{display:block;font-size:12px}
+.reel-info{position:absolute;left:12px;bottom:24px;right:80px;color:#fff;z-index:3;text-shadow:0 1px 6px #000}
+.reel-info .action-btn{background:transparent;border:1px solid #fff;color:#fff;border-radius:8px;padding:3px 12px;margin-left:8px}
+.reel-sound{position:absolute;top:14px;right:12px;background:rgba(0,0,0,.4);border:0;border-radius:50%;width:38px;height:38px;z-index:3}
