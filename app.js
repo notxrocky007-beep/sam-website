@@ -932,7 +932,17 @@ const Lyra = {
     if(s.includes('code')||s.includes('website')) return 'Code bana dungi. Batao kya chahiye — website, button, form, ya kuch aur? Example: "login page ka HTML code do" likho.';
     if(s.includes('html')) return 'Ye raha simple HTML page:\n<!DOCTYPE html>\n<html><head><title>Meri Site</title></head>\n<body><h1>Hello!</h1></body></html>\nAur bada chahiye to batao kya-kya ho usme.';
     if(s.includes('idea')) return 'Reel idea: pehle 1 second me bada hook likho, phir 3 step dikhao, end me "follow kar lo" bolo. Topic batao, poori script bana dungi.';
-    if(s.includes('caption')) return 'Caption ke liye topic likho, main caption + hashtag bana dungi. Neeche Caption wala box bhi hai.';
+    if(s.includes('caption')) return 'Caption ke liye topic likho, main caption + hashtag bana dungi.';
+    if(s.includes('vyro')) return 'VYRO tumhari apni social website hai — reels, stories, messages, music, calling, sab ek jagah. Koi dikkat ho to batao, step-by-step bata dungi.';
+    if(s.includes('reel')) return 'Reel ke liye: Create tab se video upload karo, Music page se gaana chuno, caption me hook pehle line me likho. Topic batao, script bana dungi.';
+    if(s.includes('story')) return 'Story lagane ke liye Home par apni DP par + dabao, pic/video chuno, chaaho to gaana lagao, phir "Story lagao" dabao.';
+    if(s.includes('message')||s.includes('chat')) return 'Message karne ke liye upar right corner wale ➤ icon par tap karo, dost ka naam chuno aur likho. Follow nahi kiya to message Request me jayega.';
+    if(s.includes('follow')) return 'Follow karne ke liye Explore me username search karo, profile kholo aur Follow dabao.';
+    if(s.includes('call')) return 'Call karne ke liye dost ki chat kholo, upar 📞 audio ya 🎥 video icon dabao.';
+    if(s.includes('song')||s.includes('gaana')||s.includes('music')) return 'Gaane ke liye Explore se Music page kholo, search karo, Reel ya Story me lagao. Sirf licensed gaane milte hain.';
+    if(s.includes('sam')) return 'Sam VYRO ke creator hain, unka account @a8viiiiix hai, verified badge ke saath.';
+    if(s.includes('time')||s.includes('samay')) return 'Abhi time hai '+new Date().toLocaleTimeString('hi-IN');
+    if(s.includes('date')||s.includes('aaj')) return 'Aaj ki date hai '+new Date().toLocaleDateString('hi-IN');
     return `"${q}" — samajh gayi. Is par main ye kahungi: thoda aur detail batao to main sahi jawab dungi. VYRO ki dikkat ho to step-by-step guide kar dungi, caption/script/idea chahiye to topic likh do. ✦`; },
   mode(m){ this.greet();
     const hints={Brain:'Brain mode — koi bhi sawal puchho, samjha kar jawab dungi.',
