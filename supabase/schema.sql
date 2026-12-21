@@ -270,3 +270,9 @@ create policy "vyro own delete" on storage.objects for delete
 --   Auth > Providers > Email me "Confirm email" OFF rakho warna signup atke ga.
 -- Realtime (typing/online/read receipts live): Dashboard > Database > Replication
 --   me messages + notifications tables enable karo.
+
+-- ---------- API grants (RLS policies upar hain, ye table access dete hain) ----------
+grant usage on schema public to anon, authenticated;
+grant select on all tables in schema public to anon;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
