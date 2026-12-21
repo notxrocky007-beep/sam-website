@@ -925,6 +925,14 @@ const Lyra = {
     if(s.includes('idea')) return 'Reel idea: pehle 1 second me bada hook likho, phir 3 step dikhao, end me "follow kar lo" bolo. Topic batao, poori script bana dungi.';
     if(s.includes('caption')) return 'Caption ke liye topic likho, main caption + hashtag bana dungi. Neeche Caption wala box bhi hai.';
     return `"${q}" — samajh gayi. Is par main ye kahungi: thoda aur detail batao to main sahi jawab dungi. VYRO ki dikkat ho to step-by-step guide kar dungi, caption/script/idea chahiye to topic likh do. ✦`; },
+  mode(m){ this.greet();
+    const hints={Brain:'Brain mode — koi bhi sawal puchho, samjha kar jawab dungi.',
+      Code:'Code mode — batao kya banana hai, code likh dungi.',
+      Voice:'Voice mode — 🎙 dabao aur bol kar puchho, 🔊 se jawab suno.',
+      Research:'Research mode — topic batao, main jaankari ikatthi karke dungi. (Live web search ke liye AI API lagega.)',
+      Creative:'Creative mode — caption, reel script ya content idea, topic batao.'};
+    this.push('✦ LYRA '+m+' mode on. '+hints[m],false);
+    if(m==='Voice') this.voiceIn(); $('lyraInput').focus(); },
   voiceIn(){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR) return toast('Is browser me voice typing nahi hai.');
     const r=new SR(); r.lang='hi-IN';

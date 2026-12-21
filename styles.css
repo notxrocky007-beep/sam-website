@@ -286,3 +286,13 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 @keyframes slideIn{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
 .chat-thread .thread-messages{flex:1;max-height:none}
 .call-line{text-align:center;color:var(--muted);font-size:.82rem;padding:.3rem}
+/* LYRA AI premium redesign */
+.lyra-hero{text-align:center;padding:1.2rem .6rem;background:radial-gradient(ellipse at top,rgba(124,58,237,.35),transparent 65%);border-radius:20px}
+.lyra-orb{width:92px;height:92px;margin:0 auto .6rem;border-radius:50%;display:grid;place-items:center;font-size:2.2rem;color:#fff;
+ background:radial-gradient(circle at 32% 30%,#67e8f9,#7c3aed 55%,#1e1b4b);box-shadow:0 0 42px rgba(124,58,237,.75),inset 0 0 24px rgba(255,255,255,.25);
+ animation:orbPulse 2.6s ease-in-out infinite}
+@keyframes orbPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.lyra-modes{display:flex;gap:.45rem;justify-content:center;flex-wrap:wrap;margin-top:.7rem}
+.lyra-modes button{background:rgba(124,58,237,.16);border:1px solid rgba(167,139,250,.5);color:var(--text);
+ border-radius:999px;padding:.45rem .85rem;cursor:pointer;backdrop-filter:blur(6px)}
+.lyra-box{background:rgba(255,255,255,.03);border:1px solid rgba(167,139,250,.35);border-radius:18px;backdrop-filter:blur(8px)}
