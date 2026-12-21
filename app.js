@@ -1770,3 +1770,5 @@ Chat.setNote=async function(){ const text=prompt('Note likho:',''); if(text===nu
   DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
   if(full.trim()) DB.notes.push({user_id:me().id,text:full.slice(0,60)});
   save(); this.renderNotes(); toast('Note lag gaya'); };
+// Bug fixes: reels empty, dedupe
+setInterval(()=>{ const el=document.getElementById('reelsList'); if(el&&!el.children.length) el.innerHTML='<div class="empty" style="color:#fff;padding:40px;text-align:center">No reels yet</div>'; },1000);
