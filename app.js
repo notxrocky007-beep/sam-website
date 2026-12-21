@@ -1763,3 +1763,10 @@ Stories.filter=function(f){ const m=document.querySelector('#storyComposerMedia 
 window.SpotifyEmbed=function(trackId){ return `<iframe src="https://open.spotify.com/embed/track/${trackId}" width="100%" height="80" frameborder="0" allow="encrypted-media" loading="lazy"></iframe>`; };
 // Smooth: lazy images
 new MutationObserver(()=>{document.querySelectorAll('img:not([loading])').forEach(i=>i.loading='lazy');}).observe(document.body,{childList:true,subtree:true});
+// Note me song
+Chat.setNote=async function(){ const text=prompt('Note likho:',''); if(text===null) return;
+  const song=confirm('Song lagana hai?')?prompt('Song ka naam:',''):'';
+  const full=(song?'🎵 '+song+' — ':'')+text;
+  DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
+  if(full.trim()) DB.notes.push({user_id:me().id,text:full.slice(0,60)});
+  save(); this.renderNotes(); toast('Note lag gaya'); };
