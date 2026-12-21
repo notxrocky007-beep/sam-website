@@ -674,7 +674,7 @@ const Chat = { activeId:null,
           +(m.view_limit>0?`<small>👁️ View ${m.view_limit===1?'once':'twice'}${mine?'':' — khulne par count hoga'}</small>`:'');
         if(!mine&&m.view_limit>0&&myViews<m.view_limit){ m.seen_by=[...seen,me().id]; save(); } }
       if(m.body) inner+=`<div>${esc(m.body)}</div>`;
-      return `<div class="msg ${mine?'me':''}">${mine?'':`<small>@${esc(u?u.username:'')}</small>`}${inner}
+      return `<div class="msg ${mine?'me':''}" onclick="this.classList.toggle('show-actions')">${mine?'':`<small>@${esc(u?u.username:'')}</small>`}${inner}
         ${m.reaction?`<div>${esc(m.reaction)}</div>`:''}
         <div class="msg-actions">
           <button onclick="Chat.reactMsg('${m.id}')">❤️ React</button>
@@ -1078,7 +1078,9 @@ Chat.forwardMsg=function(id){ const m=DB.messages.find(x=>x.id===id); if(!m) ret
   if(!c){c={id:uid(),is_group:false,name:'',member_ids:[me().id,u.id]};DB.conversations.push(c);}
   DB.messages.push({id:uid(),conversation_id:c.id,sender_id:me().id,body:m.body||'',media_url:m.media_url||null,media_type:m.media_type||null,view_limit:0,seen_by:[],created_at:Date.now()});
   save(); toast('@'+u.username+' ko forward ho gaya ↪'); };
-Chat.deleteMsg=function(id){ DB.messages=DB.messages.filter(x=>x.id!==id); save(); this.renderThread(); toast('Message delete ho gaya.'); };
+Chat.deleteMsg=async function(id){ DB.messages=DB.messages.filter(x=>x.id!==id); save(); this.renderThread();
+  if(sb) try{ await sb.from('messages').delete().eq('id',id); }catch(e){}
+  toast('Message unsend ho gaya.'); };
 Chat.reportMsg=function(id){ (DB.reports=DB.reports||[]).push({id:uid(),message_id:id,by:me().id,reason:'chat report',created_at:Date.now()});
   save(); toast('Report owner ko bhej di 🚩'); };
 Chat.searchMsgs=function(q){ return DB.messages.filter(m=>(m.body||'').toLowerCase().includes(String(q).toLowerCase())); };

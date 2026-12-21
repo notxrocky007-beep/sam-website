@@ -339,3 +339,4 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 .song-tabs .tab.active{background:#fff;color:#000}
 .song-actions{display:none}
 .song-row:hover .song-actions,.song-row:active .song-actions{display:flex}
+.msg.show-actions .msg-actions{opacity:1}
