@@ -686,6 +686,9 @@ const Chat = { activeId:null,
           <button onclick="Chat.reportMsg('${m.id}')">🚩</button>
         </div><small>${mine?(m.read?'✓✓ Read':'✓ Sent'):''}</small></div>`; }).join('')
       :`<p class="muted center">Pehla message bhejo 👋</p>`;
+    const calls=(DB.callHistory||[]).filter(h=>h.conversation_id===this.activeId);
+    if(calls.length) $('threadMessages').innerHTML+=calls.slice().reverse().map(h=>
+      `<div class="call-line">${h.kind==='video'?'🎥':'📞'} ${h.direction==='missed'?'Missed call':h.direction==='incoming'?'Incoming call':'Outgoing call'}${h.duration_sec?' • '+Calls.fmtDur(h.duration_sec):''} • ${new Date(h.at).toLocaleString('hi-IN')}</div>`).join('');
     const pinned=msgs.filter(m=>m.pinned);
     const pb=$('pinnedBox'); if(pb) pb.innerHTML=pinned.length?`<div class="request-card">📌 ${esc(pinned[pinned.length-1].body||'Pinned media')}</div>`:'';
     const er=$('emojiRow'); if(er) er.innerHTML=['😀','😂','❤️','🔥','👍','😮','😢','🎉'].map(e=>

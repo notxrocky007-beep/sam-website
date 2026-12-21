@@ -281,3 +281,8 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 .chat-search{border-radius:999px;padding:.8rem 1.1rem}
 .note-bubble{border-radius:16px;padding:.5rem .65rem}
 #view-chat .chat-item .avatar{width:60px;height:60px}
+/* Chat thread — full page smooth, Insta jaisa */
+.chat-thread:not(.hidden){position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;padding:.6rem .8rem calc(.6rem + env(safe-area-inset-bottom));animation:slideIn .25s ease}
+@keyframes slideIn{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+.chat-thread .thread-messages{flex:1;max-height:none}
+.call-line{text-align:center;color:var(--muted);font-size:.82rem;padding:.3rem}
