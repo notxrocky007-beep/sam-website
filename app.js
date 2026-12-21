@@ -937,16 +937,35 @@ const Lyra = {
       Agent:'Agent mode — kaam batao, main step-by-step plan bana dungi.'};
     this.push('✦ LYRA '+m+' mode on. '+hints[m],false);
     if(m==='Voice') this.voiceIn(); $('lyraInput').focus(); },
+  voiceOn:false,
+  voiceChat(){ if(this.voiceOn){ this.voiceOn=false; speechSynthesis.cancel();
+      $('lyraVoiceBtn').textContent='🎙 Voice baat shuru karo'; return; }
+    this.voiceOn=true; $('lyraVoiceBtn').textContent='⏹ Voice band karo';
+    this.greet(); this.listen(); },
+  listen(){ if(!this.voiceOn) return;
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){ toast('Is browser me voice nahi hai.'); this.voiceOn=false; return; }
+    const orb=$('lyraOrb'); if(orb) orb.classList.add('listening');
+    const r=new SR(); r.lang='hi-IN'; r.interimResults=false;
+    r.onresult=async e=>{ if(orb) orb.classList.remove('listening');
+      const q=e.results[0][0].transcript; $('lyraInput').value=q;
+      await this.send(); this.speakLast(true); };
+    r.onerror=()=>{ if(orb) orb.classList.remove('listening');
+      if(this.voiceOn) setTimeout(()=>this.listen(),800); };
+    r.onend=()=>{ if(orb) orb.classList.remove('listening'); };
+    try{ r.start(); }catch(e){} },
   voiceIn(){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR) return toast('Is browser me voice typing nahi hai.');
     const r=new SR(); r.lang='hi-IN';
     r.onresult=e=>{ $('lyraInput').value=e.results[0][0].transcript; this.send(); };
     r.onerror=()=>toast('Voice sunai nahi di, dobara try karo.');
     r.start(); toast('🎙 Bolo…'); },
-  speakLast(){ const msgs=$('lyraMessages').querySelectorAll('.msg:not(.me)');
+  speakLast(loop){ const msgs=$('lyraMessages').querySelectorAll('.msg:not(.me)');
     const last=msgs[msgs.length-1]; if(!last||!window.speechSynthesis) return;
     const u=new SpeechSynthesisUtterance(last.textContent.replace('✦ Lyra — Support',''));
-    u.lang='hi-IN'; speechSynthesis.cancel(); speechSynthesis.speak(u); },
+    u.lang='hi-IN';
+    if(loop&&this.voiceOn) u.onend=()=>this.listen();
+    speechSynthesis.cancel(); speechSynthesis.speak(u); },
   caption(){ const topic=($('captionTopic').value||'').trim()||'naya video';
     const words=topic.toLowerCase().replace(/[^a-z0-9\s]/g,'').split(/\s+/).filter(Boolean);
     const tags=[...new Set([...words.map(w=>'#'+w),'#SamSocialStudio','#a8viiiiix','#reels','#viral','#trending'])].join(' ');
