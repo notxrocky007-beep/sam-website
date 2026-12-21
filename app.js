@@ -1802,3 +1802,13 @@ Music.useInNote=function(i){ const t=this.tracks[i]; if(!t) return;
   save(); App.go('messages'); Chat.renderNotes(); toast('Note par song lag gaya'); };
 // Story/note se niklte hi song band
 document.addEventListener('click',e=>{ if(e.target.closest('.bottom-nav,nav')) document.querySelectorAll('audio').forEach(a=>a.pause()); });
+Chat.saveNote=function(){ const t=document.getElementById('noteText').value;
+  DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
+  if(t.trim()) DB.notes.push({user_id:me().id,text:t.slice(0,60)});
+  save(); Chat.renderNotes(); document.getElementById('noteEditor').remove();
+  let el=document.createElement('div'); el.id='noteSheet';
+  el.innerHTML=`<div class="sheet"><div class="sheet-handle"></div><div class="center">${avatarHTML(me(),'big')}<p>${esc(t)}</p><p class="muted">Shared with friends · Now</p>
+  <button class="btn btn-gold" onclick="document.getElementById('noteSheet').remove();Chat.setNote()">Leave a new note</button>
+  <p><a href="#" onclick="event.preventDefault();DB.notes=DB.notes.filter(n=>n.user_id!==me().id);save();Chat.renderNotes();document.getElementById('noteSheet').remove()">Delete note</a></p></div></div>`;
+  el.onclick=e=>{if(e.target===el)el.remove()};
+  document.body.appendChild(el); };

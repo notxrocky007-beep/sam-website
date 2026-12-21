@@ -482,3 +482,5 @@ body:has(#chatThread:not(.hidden)) .topbar{display:none}
 body:has(#view-chat:not(.hidden)) .topbar{display:none}
 .chat-search{width:100%;background:#26292e;border:0;border-radius:99px;padding:14px 18px;color:#fff;margin:10px 0}
 .msg-top{font-size:22px}
+#noteSheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:flex-end}
+#noteSheet .sheet{background:#1c1e21;width:100%;border-radius:24px 24px 0 0;padding:20px;color:#fff}
