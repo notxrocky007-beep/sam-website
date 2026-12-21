@@ -410,3 +410,6 @@ img{loading:lazy}
 .msg{flex:0 0 auto;height:fit-content;min-height:0;align-self:flex-start}
 .msg.me{align-self:flex-end}
 .msg small{margin-top:2px}
+.reels{scroll-snap-type:y mandatory;overflow-y:auto;height:100dvh;scroll-behavior:smooth}
+.reel{scroll-snap-align:start;height:100dvh}
+.post-card{border:0;background:#000}
