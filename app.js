@@ -522,7 +522,7 @@ const Profile = {
       ${owner?`<br><a href="${INSTAGRAM_URL}" target="_blank" rel="noopener">${INSTAGRAM_URL}</a>`
               :`<br>${esc(u.bio||'')}${(u.links||[]).map(l=>`<br><a href="${esc(l)}" target="_blank" rel="noopener">${esc(l)}</a>`).join('')}`}
       </div>
-      <div class="insta-actions">
+      <button class="btn btn-ghost btn-small" onclick="Music.open('profile')">🎵 Add song</button><div class="insta-actions">
         ${isMe?`<button class="btn btn-ghost btn-small" onclick="Profile.editBio()">Edit profile</button>
                 <button class="btn btn-ghost btn-small" onclick="Profile.share('${u.id}')">Share profile</button>`
               :`<button class="btn ${following?'btn-ghost':'btn-gold'} btn-small" onclick="Follow.toggle('${u.id}')">${following?'Following':'Follow'}</button>
