@@ -1281,20 +1281,16 @@ const Music = {
         ? 'Koi saved audio nahi hai. Kisi gaane par Save dabao.'
         : 'Is search par licensed gaana nahi mila. Dusra word try karo ya source badlo.'}</div>`;
       return; }
-    el.innerHTML=this.tracks.map((t,i)=>`<div class="music-card">
-      ${t.image?`<img class="music-thumb" src="${esc(t.image)}" alt="" loading="lazy">`:'<div class="music-thumb music-note">🎵</div>'}
-      <div style="flex:1;min-width:0">
-        <strong>${esc(t.title)}</strong>
-        <p class="muted small">${esc(t.artist)} • ${esc(t.source)}${t.duration?' • '+this.fmtDur(t.duration):''}</p>
-        <p class="muted small"><span class="chip">${esc(t.license)}</span>
-          ${t.source_url?`<a href="${esc(t.source_url)}" target="_blank" rel="noopener">Source / credit</a>`:''}</p>
-        <div class="editor-tools">
-          <button class="btn btn-small btn-ghost" onclick="Music.preview(${i})">▶ Preview</button>
-          <button class="btn btn-small btn-gold" onclick="Music.useInReel(${i})">Use in reel</button>
-          <button class="btn btn-small btn-gold" onclick="Music.useInStory(${i})">Use in story</button>
-          <button class="btn btn-small btn-ghost" onclick="Music.toggleSave(${i})">${this.isSaved(t)?'🔖 Saved':'Save audio'}</button>
-        </div>
-      </div></div>`).join('');
+    el.innerHTML=this.tracks.map((t,i)=>`<div class="song-row" onclick="Music.preview(${i})">
+      ${t.image?`<img class="song-thumb" src="${esc(t.image)}" alt="" loading="lazy">`:'<div class="song-thumb song-note">🎵</div>'}
+      <div class="grow"><strong>${esc(t.title)}</strong>
+        <p>${esc(t.artist)}${t.duration?' • '+this.fmtDur(t.duration):''}</p>
+        <div class="song-actions" onclick="event.stopPropagation()">
+          <button onclick="Music.useInReel(${i})">Reel</button>
+          <button onclick="Music.useInStory(${i})">Story</button>
+        </div></div>
+      <button class="song-save" onclick="event.stopPropagation();Music.toggleSave(${i})" aria-label="Save">${this.isSaved(t)?'🔖':'♡'}</button>
+      </div>`).join('');
   },
   preview(i){ const t=this.tracks[i]; if(!t) return;
     const p=$('musicPlayer'); p.src=t.audio_url; p.classList.remove('hidden');

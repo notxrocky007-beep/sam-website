@@ -300,3 +300,15 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 .lyra-cards div{background:rgba(255,255,255,.04);border:1px solid rgba(167,139,250,.35);border-radius:14px;padding:.65rem;backdrop-filter:blur(6px)}
 .lyra-cards strong{display:block;font-size:.88rem;margin:.2rem 0}.lyra-cards span{color:var(--muted);font-size:.76rem}
 .lyra-orb.listening{box-shadow:0 0 70px rgba(103,232,249,.95);animation:orbPulse .8s ease-in-out infinite}
+/* Song page — screenshot jaisa professional */
+.song-row{display:flex;gap:.85rem;align-items:center;padding:.55rem .2rem;cursor:pointer;border-radius:12px}
+.song-row:hover{background:var(--card2)}
+.song-thumb{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:0 0 auto}
+.song-note{display:grid;place-items:center;background:var(--card2);font-size:1.4rem}
+.song-row .grow{flex:1;min-width:0}
+.song-row strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-row p{color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-actions{display:flex;gap:.4rem;margin-top:.3rem}
+.song-actions button{background:rgba(124,58,237,.18);border:1px solid rgba(167,139,250,.5);color:var(--text);border-radius:999px;padding:.2rem .7rem;font-size:.78rem;cursor:pointer}
+.song-save{background:none;border:none;color:var(--text);font-size:1.3rem;cursor:pointer}
+#musicSearch{border-radius:12px}
