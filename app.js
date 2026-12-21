@@ -363,7 +363,7 @@ const Feed = { tab:'foryou', limit:10,
         </div><p class="muted small">Double-tap = like ❤️</p>
         ${actionBar(v)}</article>`; }).join('')
       + (list.length>this.limit?`<button class="btn btn-ghost" onclick="Feed.more()">Aur load karo (pagination)</button>`:''); } };
-const Reels = { soundOn:false,
+const Reels = { soundOn:false, observer:null,
   toggleSound(from){ const reel=from.closest('.reel'); const v=reel&&reel.querySelector('video'); if(!v) return;
     this.soundOn=v.muted; document.querySelectorAll('.reel video').forEach(x=>{ x.muted=!this.soundOn; x.volume=1; });
     document.querySelectorAll('.reel-sound').forEach(b=>b.textContent=this.soundOn?'🔊':'🔇');
@@ -388,7 +388,18 @@ const Reels = { soundOn:false,
           <div><button class="${reposted?'on':''}" onclick="Actions.toggle('reposts','${v.id}')">🔁</button><small>${cnt(DB.reposts)}</small></div>
           <div><button class="${saved?'on':''}" onclick="Actions.toggle('saves','${v.id}')">🔖</button><small>${cnt(DB.saves)}</small></div>
         </div></div>`; }).join('');
-    el.scrollTop=top; } };
+    el.scrollTop=top;
+    /* Sirf screen par dikh rahi reel chale — warna sab reel ek saath bajengi
+       aur sound on karte hi awaazein overlap ho jayengi. */
+    if(this.observer) this.observer.disconnect();
+    if('IntersectionObserver' in window){
+      this.observer=new IntersectionObserver(entries=>{
+        entries.forEach(en=>{ const v=en.target;
+          if(en.intersectionRatio>=0.6){ v.muted=!Reels.soundOn; v.play().catch(()=>{}); }
+          else v.pause(); });
+      },{root:el,threshold:[0,0.6,1]});
+      el.querySelectorAll('.reel video').forEach(v=>this.observer.observe(v));
+    } } };
 const Comments = { videoId:null, parentId:null,
   replyTo(id){ this.parentId=id; $('commentInput').placeholder='Reply likho…'; $('commentInput').focus(); },
   open(id){ this.videoId=id; $('commentsDrawer').classList.remove('hidden'); this.render(); },
@@ -539,9 +550,13 @@ const Follow = { async toggle(userId){ if(!me()) return toast('Pehle login karo.
     save(); Profile.render(userId); Search.run($('searchInput').value||''); } };
 
 /* ================= SEARCH ================= */
-const Search = { run(q){ q=String(q||'').trim().toLowerCase().replace(/^@/,'');
+const Search = { async run(q){ q=String(q||'').trim().toLowerCase().replace(/^@/,'');
     const el=$('searchResults');
     if(!q){ el.innerHTML=`<p class="muted">Username likhna shuru karo…</p>`; return; }
+    if(sb){ try{ const { data } = await sb.from('profiles').select('*')
+        .or(`username.ilike.%${q}%,name.ilike.%${q}%`).limit(30);
+      (data||[]).forEach(p=>{ if(!DB.users.find(u=>u.id===p.id)) DB.users.push(p); });
+      save(); }catch(e){} }
     let hits=DB.users.filter(u=>u.username.toLowerCase().includes(q)||(u.name||'').toLowerCase().includes(q));
     // Exact match sabse upar, phir startsWith, phir baaki
     hits.sort((a,b)=>{ const rank=u=>u.username.toLowerCase()===q?0:u.username.toLowerCase().startsWith(q)?1:2;
