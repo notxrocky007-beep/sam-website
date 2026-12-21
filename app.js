@@ -1812,3 +1812,5 @@ Chat.saveNote=function(){ const t=document.getElementById('noteText').value;
   <p><a href="#" onclick="event.preventDefault();DB.notes=DB.notes.filter(n=>n.user_id!==me().id);save();Chat.renderNotes();document.getElementById('noteSheet').remove()">Delete note</a></p></div></div>`;
   el.onclick=e=>{if(e.target===el)el.remove()};
   document.body.appendChild(el); };
+Music.useInNote=function(i){ const t=this.tracks[i]; if(!t) return; window._noteSong=t; App.go('chat'); Chat.setNote();
+  setTimeout(()=>{ const b=document.querySelector('.note-bubble-ed'); if(b) b.insertAdjacentHTML('afterbegin',`<div>🎵 ${esc(t.title)}<br><small>${esc(t.artist)}</small></div>`); },100); };
