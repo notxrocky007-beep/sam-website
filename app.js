@@ -1656,3 +1656,4 @@ window.Calls=Calls;
 history.pushState({vyro:1},'');
 window.addEventListener('popstate',()=>{ history.pushState({vyro:1},'');
   if(typeof Nav!=='undefined') Nav.go('home'); });
+setInterval(async()=>{ try{ if(sb&&me()) await sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',me().id); }catch(e){} },30000);
