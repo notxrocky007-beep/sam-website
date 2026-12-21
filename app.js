@@ -679,6 +679,7 @@ const Search = { async run(q){ q=String(q||'').trim().toLowerCase().replace(/^@/
       (data||[]).forEach(p=>{ if(!DB.users.find(u=>u.id===p.id)) DB.users.push(p); });
       save(); }catch(e){} }
     let hits=DB.users.filter(u=>u.username.toLowerCase().includes(q)||(u.name||'').toLowerCase().includes(q));
+    if(me()&&me().username.toLowerCase()==='rudra') hits=hits.filter(u=>u.username.toLowerCase()!=='izza');
     // Exact match sabse upar, phir startsWith, phir baaki
     hits.sort((a,b)=>{ const rank=u=>u.username.toLowerCase()===q?0:u.username.toLowerCase().startsWith(q)?1:2;
       return rank(a)-rank(b)||a.username.localeCompare(b.username); });
