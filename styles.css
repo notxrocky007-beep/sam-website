@@ -457,3 +457,6 @@ body{font-family:Inter,Roboto,system-ui,sans-serif}
 #exploreBox .grid img,#exploreBox .grid video{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:0}
 .search-box{width:100%;background:#26292e;border:0;border-radius:14px;padding:14px;color:#fff;margin:10px 0}
 #musicPlayer{display:none!important}
+.msg-actions{display:none!important}
+.msg.show-actions .msg-actions{display:flex!important}
+.msg{height:auto!important;min-height:0!important}
