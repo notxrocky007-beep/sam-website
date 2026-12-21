@@ -451,3 +451,5 @@ img{loading:lazy}
 .filter-tabs strong{color:#fff}
 *{scroll-behavior:auto}
 img,video{content-visibility:auto}
+body{font-family:Inter,Roboto,system-ui,sans-serif}
+.msg-bubble{font-size:15px;padding:8px 10px}
