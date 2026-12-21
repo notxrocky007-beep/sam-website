@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-<script src="config.js?v=111"></script>
+<script src="config.js?v=112"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -361,20 +361,22 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 </div>
 
 <div id="editProfileModal" class="modal hidden">
-  <div class="modal-card">
-    <div class="row-between"><strong>Edit profile</strong>
-      <button class="icon-btn" onclick="Profile.closeEditProfile()">✕</button></div>
-    <label class="field">Naam
-      <input id="editUsername" type="text" placeholder="Username"><input id="editName" type="text" maxlength="60" placeholder="Tumhara naam">
-    </label>
-    <label class="field">Bio
-      <input id="editBio" type="text" maxlength="160" placeholder="Apni bio likho (max 160 characters)">
-    </label>
-    <p id="editBioNote" class="muted small hidden">Owner bio me Instagram link fixed hai, isliye bio yahan badal nahi sakti.</p>
-    <label class="field">Link <span class="muted small">(optional)</span>
-      <input id="editLink" type="url" maxlength="200" placeholder="https://…">
-    </label>
-    <button class="btn btn-gold" onclick="Profile.saveEditProfile()">Save karo</button>
+  <div class="modal-card edit-card">
+    <div class="row-between"><button class="icon-btn" onclick="Profile.closeEditProfile()">←</button><strong>Edit profile</strong><span></span></div>
+    <p class="center" style="color:#8ab4ff">Edit picture or avatar</p>
+    <label class="field">Name<input id="editName" type="text" maxlength="60"></label>
+    <label class="field">Username<input id="editUsername" type="text"></label>
+    <label class="field">Pronouns<input id="editPronouns" type="text"></label>
+    <label class="field">Bio<input id="editBio" type="text" maxlength="160"></label>
+    <p id="editBioNote" class="muted small hidden"></p>
+    <div class="row-between"><span>Links</span><span class="muted">Add link</span></div>
+    <label class="field">Link<input id="editLink" type="url" maxlength="200" placeholder="https://…"></label>
+    <div class="row-between"><span>Banners<br><small class="muted">Add music, profiles and more.</small></span><span>1</span></div>
+    <label class="field">Gender<select id="editGender"><option>Prefer not to say</option><option>Female</option><option>Male</option></select></label>
+    <p>Reorder grid</p>
+    <p style="color:#8ab4ff">Switch to professional account</p>
+    <p style="color:#8ab4ff">Personal information settings</p>
+    <button class="btn btn-gold" onclick="Profile.saveEditProfile()">Save</button>
   </div>
 </div>
 
@@ -454,7 +456,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=111"></script>
-<script src="app.js?v=111"></script>
+<script src="tools.js?v=112"></script>
+<script src="app.js?v=112"></script>
 </body>
 </html>

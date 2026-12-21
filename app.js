@@ -564,7 +564,7 @@ const Profile = {
   editBio(){ this.openEditProfile(); },
   openEditProfile(){ const m=me(); if(!m) return toast('Pehle login karo.');
     const owner=isOwnerUser(m);
-    $('editName').value=m.name||'';
+    $('editName').value=m.name||''; $('editUsername').value=m.username||'';
     $('editBio').value=owner?INSTAGRAM_URL:(m.bio||'');
     $('editBio').disabled=owner;
     $('editBioNote').classList.toggle('hidden',!owner);
@@ -574,7 +574,7 @@ const Profile = {
   closeEditProfile(){ $('editProfileModal').classList.add('hidden'); },
   async saveEditProfile(){ const m=me(); if(!m) return;
     const owner=isOwnerUser(m);
-    const name=$('editName').value.trim().slice(0,60);
+    const name=$('editName').value.trim().slice(0,60); const un=$('editUsername').value.trim().toLowerCase(); if(un&&un!==m.username){ if(DB.users.some(u=>u.id!==m.id&&u.username.toLowerCase()===un)){toast('Ye username liya hua hai');return;} m.username=un; }
     if(name) m.name=name;
     if(!owner){ m.bio=$('editBio').value.trim().slice(0,160);
       const link=$('editLink').value.trim().slice(0,200);
