@@ -26,7 +26,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-<script src="config.js?v=114"></script>
+<script src="config.js?v=115"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -305,6 +305,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
     <div style="position:relative"><div id="storyComposerMedia" class="story-media"></div>
     <div class="story-tools"><button onclick="Stories.addText()">Aa</button><button onclick="toast('Sticker')">😊</button><button onclick="Stories.pickSong()">🎵</button><button onclick="toast('Draw')">✏️</button></div>
     <div id="storyTextOverlay" class="story-text-overlay"></div></div>
+    <div class="filter-row"><button onclick="Stories.filter('none')">Normal</button><button onclick="Stories.filter('grayscale(1)')">B&W</button><button onclick="Stories.filter('sepia(.7)')">Vintage</button><button onclick="Stories.filter('saturate(1.8)')">Vivid</button><button onclick="Stories.filter('brightness(1.2) contrast(1.1)')">Bright</button><button onclick="Stories.filter('hue-rotate(40deg)')">Warm</button></div>
     <input id="storyCaption" placeholder="Add a caption..." style="width:100%;background:none;border:0;color:#fff;padding:10px">
     <div id="storyComposerSong"></div>
     <div class="row-between">
@@ -461,7 +462,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=114"></script>
-<script src="app.js?v=114"></script>
+<script src="tools.js?v=115"></script>
+<script src="app.js?v=115"></script>
 </body>
 </html>

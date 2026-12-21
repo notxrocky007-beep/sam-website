@@ -442,3 +442,5 @@ img{loading:lazy}
 .story-tools{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:12px;z-index:4}
 .story-tools button{width:48px;height:48px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:20px}
 .story-text-overlay{position:absolute;left:0;right:0;top:45%;text-align:center;color:#fff;font-size:28px;font-weight:700;text-shadow:0 2px 8px #000}
+.filter-row{display:flex;gap:8px;overflow-x:auto;padding:8px 0}
+.filter-row button{background:#26292e;color:#fff;border:0;border-radius:99px;padding:8px 14px;white-space:nowrap}

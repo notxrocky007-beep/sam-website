@@ -1758,3 +1758,4 @@ Actions.share=function(videoId){ const url=location.origin+location.pathname+'#v
   el.onclick=e=>{ if(e.target===el) el.remove(); };
   document.body.appendChild(el); };
 Stories.addText=function(){ const t=prompt('Text likho'); if(t) document.getElementById('storyTextOverlay').textContent=t; };
+Stories.filter=function(f){ const m=document.querySelector('#storyComposerMedia img,#storyComposerMedia video'); if(m) m.style.filter=f; };
