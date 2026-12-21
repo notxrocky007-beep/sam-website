@@ -1784,3 +1784,15 @@ window.notifyRing=function(title){ try{ const a=new Audio('https://cdn.pixabay.c
 document.addEventListener('click',e=>{ if(e.target.closest('#threadTitle,#threadAvatar')){ const c=DB.conversations.find(x=>x.id===Chat.activeId); if(c&&!c.is_group){ const other=c.member_ids.find(id=>id!==me().id); if(other) Profile.open(other); } } });
 Chat.setNote=function(){ App.go('music'); toast('Song chuno, note par lagega'); };
 Chat.setNote=function(){ const text=prompt('Note likho:',''); if(text===null) return; window._noteText=text; App.go('music'); toast('Song chuno'); };
+Chat.setNote=function(){ let el=document.getElementById('noteEditor'); if(el) el.remove();
+  el=document.createElement('div'); el.id='noteEditor';
+  el.innerHTML=`<div class="note-ed"><button class="note-x" onclick="document.getElementById('noteEditor').remove()">✕</button>
+  <div class="note-bubble-ed"><textarea id="noteText" placeholder="New thought incoming.."></textarea></div>
+  <div class="note-dp">${avatarHTML(me(),'big')}</div>
+  <div class="note-btns"><button onclick="App.go('music');document.getElementById('noteEditor').remove()">🎵</button><button>📍</button><button>GIF</button></div>
+  <div class="note-foot"><span>👥 Share with friends ›</span><button class="note-share" onclick="Chat.saveNote()">Share</button></div></div>`;
+  document.body.appendChild(el); document.getElementById('noteText').focus(); };
+Chat.saveNote=function(){ const t=document.getElementById('noteText').value;
+  DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
+  if(t.trim()) DB.notes.push({user_id:me().id,text:t.slice(0,60)});
+  save(); Chat.renderNotes(); document.getElementById('noteEditor').remove(); toast('Note lag gaya'); };
