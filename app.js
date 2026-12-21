@@ -1655,3 +1655,6 @@ window.Calls=Calls;
     if($('appView').classList.contains('hidden')) $('authView').classList.remove('hidden');
     toast('App load me dikkat: '+e.message); }
 })();
+history.pushState({vyro:1},'');
+window.addEventListener('popstate',()=>{ history.pushState({vyro:1},'');
+  if(typeof Nav!=='undefined') Nav.go('home'); });
