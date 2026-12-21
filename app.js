@@ -1732,3 +1732,11 @@ Chat.showSpam=function(){
 Chat.deleteAllSpam=function(){ if(!confirm('Saari spam requests delete kar dein?'))return;
   (DB.requests||[]).forEach(r=>{if(me()&&String(r.to_id)===String(me().id)&&r.status==='spam')r.status='declined';});
   save(); Chat.showSpam(); };
+// Instagram official embeds (owner wahi rehta hai)
+window.INSTA_EMBEDS=['DhNk2QwO0KI','DhNk-E7Ov-O','DhNlCMduMG4','DhMp68vOX9f','DhMfcoVvYOA'];
+(function(){ const orig=Reels.render.bind(Reels);
+  Reels.render=function(keep){ orig(keep); const el=document.getElementById('reelsList'); if(!el) return;
+    if(el.querySelector('.insta-embed')) return;
+    const html=window.INSTA_EMBEDS.map(c=>`<div class="reel insta-embed"><iframe src="https://www.instagram.com/reel/${c}/embed/" style="width:100%;height:100%;border:0" loading="lazy" allowfullscreen></iframe></div>`).join('');
+    if(el.querySelector('.empty')) el.innerHTML=html; else el.insertAdjacentHTML('beforeend',html);
+  }; })();
