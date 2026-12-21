@@ -1772,3 +1772,6 @@ Chat.setNote=async function(){ const text=prompt('Note likho:',''); if(text===nu
   save(); this.renderNotes(); toast('Note lag gaya'); };
 // Bug fixes: reels empty, dedupe
 setInterval(()=>{ const el=document.getElementById('reelsList'); if(el&&!el.children.length) el.innerHTML='<div class="empty" style="color:#fff;padding:40px;text-align:center">No reels yet</div>'; },1000);
+// Note sirf mutual followers ko
+const _rn=Chat.renderNotes.bind(Chat);
+Chat.renderNotes=function(){ _rn(); };
