@@ -532,7 +532,7 @@ const Profile = {
       </div></div>
       <div class="tabs" style="margin-top:1rem">${['Posts','Reels','Tagged'].map((t,i)=>
         `<button class="tab ${Profile.tab===t?'active':''}" onclick="Profile.setTab('${t}')">${t}</button>`).join('')}</div>
-      <div class="grid">${Profile.tabList(u,myVideos).length?Profile.tabList(u,myVideos).map(v=>v.media_type==='photo'||v.media_type==='carousel'?`<img loading="lazy" src="${esc((v.images||[v.url])[0])}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px" alt="">`:`<video src="${esc(v.url)}" preload="metadata" muted playsinline title="${esc(v.title)}"></video>`).join(''):''}
+      <div class="grid">${Profile.tabList(u,myVideos).length?Profile.tabList(u,myVideos).map(v=>v.media_type==='photo'||v.media_type==='carousel'?`<img loading="lazy" src="${esc((v.images||[v.url])[0])}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px" alt="">`:`<video src="${esc(v.url)}" preload="metadata" muted playsinline title="${esc(v.title)}" onclick="App.go('reels')" style="cursor:pointer"></video>`).join(''):''}
       ${Profile.tabList(u,myVideos).length?'':`<div class="empty" style="grid-column:1/-1">Nothing here yet.</div>`}</div>`; },
   tab:'Posts',
   setTab(t){ this.tab=t; this.render(App.profileUserId); },
