@@ -693,12 +693,40 @@ function noteExpired(n){ if(!n) return true;
   if(n.expires_at){ const e=typeof n.expires_at==='number'?n.expires_at:new Date(n.expires_at).getTime();
     if(!isNaN(e)&&e) return Date.now()>=e; }
   const c=noteCreatedMs(n); return c ? (Date.now()-c>=NOTE_TTL_MS) : false; }
-function noteTextOf(n){ const b=(n&&(n.text||n.body))||''; return b.split('||SONG||')[0]; }
+function noteTextOf(n){ const b=(n&&(n.text||n.body))||'';
+  return b.split('||SONG||')[0].split('||S||')[0]; }
+// notes.body limit 120 chars hai, isliye song compact encode hota hai:
+// text||S||["title","artist","j<jamendoTrackId>" ya chhota url,start]
+// Purana ||SONG||{...} format bhi padha jata hai.
+function encodeNoteBody(text,song,start){
+  let t=(text||'').slice(0,60);
+  if(!song) return t.slice(0,120);
+  let code=song.audio_url||'';
+  const m=String(code).match(/trackid=(\d+)/)||String(code).match(/jamendo\.com\/track\/(\d+)/);
+  if(m) code='j'+m[1];
+  let title=(song.title||'Song').slice(0,28), artist=(song.artist||'').slice(0,18);
+  const build=()=>t+'||S||'+JSON.stringify([title,artist,code,start||0]);
+  let body=build();
+  if(body.length>120&&code.length>40){ code=''; body=build(); } // lamba url chhodo, text/title bachaao
+  while(body.length>120&&artist.length>0){ artist=artist.slice(0,-1); body=build(); }
+  while(body.length>120&&title.length>8){ title=title.slice(0,-1); body=build(); }
+  while(body.length>120&&t.length>0){ t=t.slice(0,-1); body=build(); }
+  if(body.length>120){ code=''; body=build(); }
+  return body.slice(0,120);
+}
 function noteSongOf(n){ if(!n) return null;
   if(n.song&&n.song.title) return n.song;
   if(n.song_title) return {title:n.song_title,artist:n.song_artist||'',
     audio_url:n.song_audio_url||'',start:n.song_start||0};
-  const b=n.body||''; if(b.includes('||SONG||')){ try{ return JSON.parse(b.split('||SONG||')[1]); }catch(e){} }
+  const b=n.body||'';
+  if(b.includes('||S||')){ try{ const a=JSON.parse(b.split('||S||')[1]);
+    const code=a[2]||'';
+    const url=/^j\d+$/.test(code)
+      ? 'https://prod-1.storage.jamendo.com/?trackid='+code.slice(1)+'&format=mp32'
+      : code;
+    return {title:a[0]||'Song',artist:a[1]||'',audio_url:url,start:a[3]||0};
+  }catch(e){} }
+  if(b.includes('||SONG||')){ try{ return JSON.parse(b.split('||SONG||')[1]); }catch(e){} }
   return null; }
 function activeNotes(){ let changed=false;
   DB.notes=(DB.notes||[]).filter(n=>{ if(noteExpired(n)){ changed=true; return false; } return true; });
@@ -1849,10 +1877,11 @@ Chat.saveNote=async function(){
     created_at:now, expires_at:now+NOTE_TTL_MS };
   DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
   DB.notes.push(note); save(); Chat.renderNotes();
+  const noteStart=window._noteDraft.start||0;
   window._noteDraft={text:'',song:null,start:0};
   Chat.closeNoteEditor(); toast('Note shared');
   if(sb){ try{ await sb.from('notes').delete().eq('user_id',me().id);
-    const body=(text||'')+(song?'||SONG||'+JSON.stringify({title:song.title,artist:song.artist,audio_url:song.audio_url,start:window._noteDraft.start||0}):'');
+    const body=encodeNoteBody(text,song,noteStart);
     const full={user_id:me().id,body,expires_at:new Date(note.expires_at).toISOString(),
       song_title:note.song_title,song_artist:note.song_artist,
       song_audio_url:note.song_audio_url,song_start:note.song_start};
