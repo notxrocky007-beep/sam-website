@@ -1969,3 +1969,8 @@ window.timeAgo=function(t){ if(!t) return ''; const s=(Date.now()-new Date(t).ge
   if(s<60) return 'now'; if(s<3600) return Math.floor(s/60)+'m';
   if(s<86400) return Math.floor(s/3600)+'h'; if(s<604800) return Math.floor(s/86400)+'d';
   return Math.floor(s/604800)+'w'; };
+// + se direct gallery, photo chuni to photo post me jaye
+document.addEventListener('change',e=>{ if(e.target.id==='videoFile'&&e.target.files[0]&&e.target.files[0].type.startsWith('image/')){
+  const dt=new DataTransfer(); dt.items.add(e.target.files[0]);
+  document.getElementById('photoFiles').files=dt.files; e.target.value='';
+  toast('Photo selected — Post photo dabao'); } });
