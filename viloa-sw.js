@@ -1,24 +1,64 @@
-// Viloa web: binary assets (fonts/icons) GitHub par base64 text me rakhe hain,
-// ye service worker unhe asal bytes me badal kar deta hai.
+// Viloa web service worker — fast repeat loads, no loading wait.
+// 1) Binary assets (fonts/icons) GitHub par base64 text me hain: decode karke
+//    cache-first serve karo, dobara download/decode nahi.
+// 2) App bundle (main.dart.js/bootstrap/index) stale-while-revalidate:
+//    cache se turant khule, peeche naya version aa jaye to agle load par lage.
+// 3) version.json hamesha network se (update check fresh rahe).
+const CACHE = 'viloa-v2';
 const TYPES = {
   '.png': 'image/png',
   '.otf': 'font/otf',
   '.ttf': 'font/ttf',
   '.bin': 'application/octet-stream'
 };
+
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) {
+    if (k !== CACHE) await caches.delete(k);
+  }
+  await self.clients.claim();
+})()));
+
+async function decodedAsset(url, ext) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(url.pathname);
+  if (hit) return hit;
+  const res = await fetch(url.pathname + '.b64');
+  if (!res.ok) return fetch(url.href);
+  const b64 = (await res.text()).trim();
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const out = new Response(bytes, {
+    headers: { 'Content-Type': TYPES[ext], 'Cache-Control': 'public, max-age=31536000, immutable' }
+  });
+  cache.put(url.pathname, out.clone());
+  return out;
+}
+
+async function staleWhileRevalidate(request) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(request, { ignoreSearch: true });
+  const network = fetch(request).then((res) => {
+    if (res.ok) cache.put(request, res.clone());
+    return res;
+  }).catch(() => hit);
+  return hit || network;
+}
+
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('version.json')) return; // hamesha fresh
   const ext = Object.keys(TYPES).find((x) => url.pathname.endsWith(x));
-  if (!ext || url.origin !== self.location.origin) return;
-  event.respondWith((async () => {
-    const res = await fetch(url.pathname + '.b64');
-    if (!res.ok) return fetch(event.request);
-    const b64 = (await res.text()).trim();
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new Response(bytes, { headers: { 'Content-Type': TYPES[ext] } });
-  })());
+  if (ext) {
+    event.respondWith(decodedAsset(url, ext));
+    return;
+  }
+  if (/\.(js|json|html|frag)$/.test(url.pathname) || url.pathname.endsWith('/viloa/')) {
+    event.respondWith(staleWhileRevalidate(req));
+  }
 });

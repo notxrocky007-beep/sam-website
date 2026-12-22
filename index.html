@@ -31,34 +31,46 @@
 
   <title>Viloa — Create. Connect. Explore. Dominate.</title>
   <link rel="manifest" href="manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Fast khule: server se pehle hi haath mila lo, bundle saath-saath utre -->
+  <link rel="preconnect" href="https://bdravxywycokskmozebk.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://bdravxywycokskmozebk.supabase.co">
+  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preload" href="flutter_bootstrap.js" as="script">
+
 </head>
 <body style="background:#000;margin:0">
+  <div id="viloa-splash" style="position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:0">
+    <div style="width:76px;height:76px;border-radius:20px;background:#111;border:1px solid #26262e;display:flex;align-items:center;justify-content:center;color:#fff;font:700 42px Arial,sans-serif">V</div>
+  </div>
   <script>
-    // Pehle service worker lagao (fonts/icons base64 se milte hain), fir app chalao.
+    // Fast start: cache kabhi saaf nahi karna (wahi loading ki sabse badi wajah thi).
+    // SW pehle se control me hai to app turant chalao, SW update peeche hoga.
+    // Sirf pehli baar (SW nahi hai) ek reload, taaki fonts/icons decode ho sakein.
     (async () => {
+      const start = () => {
+        const s = document.createElement('script');
+        s.src = 'flutter_bootstrap.js?v=20261222-fast1';
+        s.async = true;
+        document.body.appendChild(s);
+      };
       try {
-        if ('serviceWorker' in navigator) {
-          // Purana Flutter SW / cache purana bundle de raha tha: saaf karo.
-          const regs = await navigator.serviceWorker.getRegistrations();
-          for (const r of regs) {
-            const url = (r.active || r.installing || r.waiting || {}).scriptURL || '';
-            if (!url.endsWith('viloa-sw.js')) await r.unregister();
-          }
-          if (window.caches) {
-            for (const k of await caches.keys()) await caches.delete(k);
-          }
-          await navigator.serviceWorker.register('viloa-sw.js?v=20261222-views1');
-          if (!navigator.serviceWorker.controller && !sessionStorage.getItem('viloa-sw')) {
-            sessionStorage.setItem('viloa-sw', '1');
-            location.reload();
-            return;
-          }
+        if (!('serviceWorker' in navigator)) { start(); return; }
+        if (navigator.serviceWorker.controller) {
+          start();
+          navigator.serviceWorker.register('viloa-sw.js').catch(() => {});
+          return;
         }
-      } catch (e) {}
-      const s = document.createElement('script');
-      s.src = 'flutter_bootstrap.js?v=20261222-views1';
-      s.async = true;
-      document.body.appendChild(s);
+        const reg = await navigator.serviceWorker.register('viloa-sw.js');
+        await navigator.serviceWorker.ready;
+        if (!sessionStorage.getItem('viloa-sw')) {
+          sessionStorage.setItem('viloa-sw', '1');
+          location.reload();
+          return;
+        }
+        start();
+      } catch (e) { start(); }
     })();
   </script>
 </body>
