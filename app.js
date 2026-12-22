@@ -1952,3 +1952,6 @@ Chat.noteGif=function(){ const v=prompt('GIF search / emoji:','😂'); if(!v) re
 Chat.noteAudience=function(){ const el=document.getElementById('noteAudience'); if(!el) return;
   el.textContent=el.textContent.includes('friends')?'Share with close friends':'Share with friends';
   window._noteAudience=el.textContent; };
+// Bottom nav me apni DP dikhe, sabko profile DP visible
+setInterval(()=>{ const el=document.getElementById('navAvatar');
+  if(el&&typeof me==='function'&&me()) el.innerHTML=avatarHTML(me()); },2000);

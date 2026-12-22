@@ -486,3 +486,5 @@ body:has(#view-chat:not(.hidden)) .topbar{display:none}
 #noteSheet .sheet{background:#1c1e21;width:100%;border-radius:24px 24px 0 0;padding:20px;color:#fff}
 #songBar{position:fixed;left:12px;right:12px;bottom:86px;background:#3a2415;color:#fff;border-radius:18px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;z-index:9998}
 #songBar button{background:none;border:0;color:#fff;font-size:24px}
+#navAvatar .avatar{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.reels-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:16px 20px;color:#fff;font-size:22px;z-index:5;text-shadow:0 1px 6px rgba(0,0,0,.6)}
