@@ -14,10 +14,19 @@ const TYPES = {
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  // Purana cache tha matlab user purane bundle par atka tha: naya SW
+  // lete hi page ek baar khud reload, warna is baar bhi purana hi
+  // dikhta aur update agle khulne par lagta.
+  let hadOld = false;
   for (const k of await caches.keys()) {
-    if (k !== CACHE) await caches.delete(k);
+    if (k !== CACHE) { hadOld = true; await caches.delete(k); }
   }
   await self.clients.claim();
+  if (hadOld) {
+    for (const client of await self.clients.matchAll({ type: 'window' })) {
+      if (client.url.includes('/viloa/')) client.navigate(client.url);
+    }
+  }
 })()));
 
 async function decodedAsset(url, ext) {
