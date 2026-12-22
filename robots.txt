@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://notxrocky007-beep.github.io/sam-website/sitemap.xml
+Sitemap: https://notxrocky007-beep.github.io/viloa/sitemap.xml
