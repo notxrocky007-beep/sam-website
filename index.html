@@ -47,7 +47,7 @@
           if (window.caches) {
             for (const k of await caches.keys()) await caches.delete(k);
           }
-          await navigator.serviceWorker.register('viloa-sw.js?v=20261222-final2');
+          await navigator.serviceWorker.register('viloa-sw.js?v=20261222-storysong1');
           if (!navigator.serviceWorker.controller && !sessionStorage.getItem('viloa-sw')) {
             sessionStorage.setItem('viloa-sw', '1');
             location.reload();
@@ -56,7 +56,7 @@
         }
       } catch (e) {}
       const s = document.createElement('script');
-      s.src = 'flutter_bootstrap.js?v=20261222-final2';
+      s.src = 'flutter_bootstrap.js?v=20261222-storysong1';
       s.async = true;
       document.body.appendChild(s);
     })();
