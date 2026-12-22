@@ -1417,10 +1417,7 @@ const Music = {
       ${t.image?`<img class="song-thumb" src="${esc(t.image)}" alt="" loading="lazy">`:'<div class="song-thumb song-note">🎵</div>'}
       <div class="grow"><strong>${esc(t.title)}</strong>
         <p>${esc(t.artist)}${t.duration?' • '+this.fmtDur(t.duration):''}</p>
-        <div class="song-actions" onclick="event.stopPropagation()">
-          <button onclick="Music.useInReel(${i})">Reel</button>
-          <button onclick="Music.useInStory(${i})">Story</button><button onclick="Music.useInNote(${i})">Note</button>
-        </div></div>
+</div>
       <button class="song-save" onclick="event.stopPropagation();Music.toggleSave(${i})" aria-label="Save">${this.isSaved(t)?'🔖':'♡'}</button>
       </div>`).join('');
   },
