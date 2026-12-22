@@ -44,7 +44,7 @@ if(!('selectedAudio' in DB)) DB.selectedAudio=null;
 if(!('storyAudio' in DB)) DB.storyAudio=null;
 DB.users.forEach(u=>{ delete u.skills; if(isOwnerUser(u)){ u.bio=INSTAGRAM_URL; u.links=[]; u.is_owner=true; u.is_verified=true; u.is_creator=true; } });
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
-  catch(e){ toast('Storage full ho gaya — badi file local preview me save nahi hogi. Supabase setup karo.'); } }
+  catch(e){ toast('Storage is full — large files cannot be saved in local preview. Set up Supabase.'); } }
 const me = () => DB.users.find(u=>u.id===DB.session) || null;
 const userById = id => DB.users.find(u=>u.id===id);
 const userByUsername = un => DB.users.find(u=>u.username.toLowerCase()===String(un||'').toLowerCase());
@@ -63,16 +63,16 @@ function notify(userId, text){ if(!userId || (me() && userId===me().id)) return;
 
 /* ---------- File validation (crash-proof) ---------- */
 function validateFile(file, kind){
-  if(!file) return 'Pehle gallery se file choose karo.';
+  if(!file) return 'Choose a file from your gallery first.';
   const maxMB = kind==='video' ? 100 : 15;
-  if(file.size > maxMB*1024*1024) return `File bahut badi hai (${(file.size/1048576).toFixed(1)} MB). Max ${maxMB} MB chalegi.`;
-  if(kind==='video' && !/^video\/(mp4|webm|quicktime)$/.test(file.type)) return 'Sirf MP4 / WebM / MOV video chalega.';
-  if(kind==='image' && !file.type.startsWith('image/')) return 'Sirf photo (JPG/PNG/WebP) chalegi.';
-  if(kind==='media' && !/^(image|video)\//.test(file.type)) return 'Sirf photo ya video bhej sakte ho.';
+  if(file.size > maxMB*1024*1024) return `File is too large (${(file.size/1048576).toFixed(1)} MB). Max ${maxMB} MB allowed.`;
+  if(kind==='video' && !/^video\/(mp4|webm|quicktime)$/.test(file.type)) return 'Only MP4 / WebM / MOV videos are supported.';
+  if(kind==='image' && !file.type.startsWith('image/')) return 'Only photos (JPG/PNG/WebP) are supported.';
+  if(kind==='media' && !/^(image|video)\//.test(file.type)) return 'You can only send a photo or video.';
   return null;
 }
 const rawDataURL = f => new Promise((res,rej)=>{ const r=new FileReader();
-  r.onload=()=>res(r.result); r.onerror=()=>rej(new Error('File padh nahi paya')); r.readAsDataURL(f); });
+  r.onload=()=>res(r.result); r.onerror=()=>rej(new Error('Could not read the file')); r.readAsDataURL(f); });
 // Upload se pehle image compression: badi photo max 1600px, JPEG 0.82 (GIF/SVG chhod kar)
 const fileToDataURL = async f => {
   if(!f || !/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 300*1024) return rawDataURL(f);
@@ -94,7 +94,7 @@ const AuthUI = { mode:'login',
     $('nameField').classList.toggle('hidden',m!=='signup');
     $('emailField').classList.toggle('hidden',m!=='signup');
     $('authSubmit').textContent = m==='signup' ? 'Create account' : 'Log in';
-    $('authSwitchText').textContent = m==='signup' ? 'Pehle se account hai?' : 'No account?';
+    $('authSwitchText').textContent = m==='signup' ? 'Already have an account?' : 'No account?';
     $('authSwitchBtn').textContent = m==='signup' ? 'Log in' : 'Create account';
     $('authError').classList.add('hidden'); },
   toggle(){ this.tab(this.mode==='login' ? 'signup' : 'login'); } };
@@ -106,11 +106,11 @@ const syntheticEmail = un => `${un.toLowerCase()}@users.sam-social.local`;
 const Auth = {
   async google(){
     try{
-      if(!sb){ authErr('Google login ke liye Supabase setup zaroori hai (config.js + README steps). Tab tak username se login karo.'); return; }
+      if(!sb){ authErr('Google login needs Supabase setup (config.js + README steps). Use username login for now.'); return; }
       const { error } = await sb.auth.signInWithOAuth({ provider:'google',
         options:{ redirectTo: location.origin + location.pathname } });
-      if(error) authErr('Google login fail: ' + error.message);
-    }catch(e){ authErr('Google login me dikkat: ' + e.message); } },
+      if(error) authErr('Google login failed: ' + error.message);
+    }catch(e){ authErr('Google login problem: ' + e.message); } },
   async submit(ev){ ev.preventDefault();
     try{
       const username = $('authUsername').value.trim();
@@ -118,20 +118,20 @@ const Auth = {
       const email = ($('authEmail').value || '').trim().toLowerCase();
       const name = $('authName').value.trim();
       const loginIdIsEmail = username.includes('@');
-      if(password.length < 6) return authErr('Password kam se kam 6 characters ka rakho.'), false;
+      if(password.length < 6) return authErr('Password must be at least 6 characters.'), false;
       if(AuthUI.mode==='signup'){
-        if(!USERNAME_RE.test(username)) return authErr('Username 3-30 characters: sirf letters, numbers, dot ya underscore.'), false;
-        if(!sb && username.toLowerCase()!==OWNER_USERNAME && userByUsername(username)) return authErr('Ye username pehle se liya hua hai, dusra choose karo.'), false;
+        if(!USERNAME_RE.test(username)) return authErr('Username must be 3-30 characters: letters, numbers, dot or underscore only.'), false;
+        if(!sb && username.toLowerCase()!==OWNER_USERNAME && userByUsername(username)) return authErr('That username is taken. Choose another one.'), false;
         if(sb){
           const { data, error } = await sb.auth.signUp({
             email: email || syntheticEmail(username), password,
             options:{ data:{ username:username.toLowerCase(), name:name||username } } });
-          if(error) return authErr('Signup fail: ' + error.message), false;
+          if(error) return authErr('Sign up failed: ' + error.message), false;
           if(data.user) await sb.from('profiles').upsert({ id:data.user.id,
             username:username.toLowerCase(), name:name||username, email:email||null,
             is_owner:isOwnerUser({username,email}), is_verified:isOwnerUser({username,email}),
             is_creator:isOwnerUser({username,email}) });
-          toast('Account ban gaya! Ab login karo.'); AuthUI.tab('login'); return false;
+          toast('Account created! Now log in.'); AuthUI.tab('login'); return false;
         }
         const u = { id:uid(), username:username.toLowerCase(), name:name||username, email,
           bio:'', avatar:'', banned:false,
@@ -144,17 +144,17 @@ const Auth = {
       if(sb){
         const loginEmail = loginIdIsEmail ? username.toLowerCase() : syntheticEmail(username);
         const { data, error } = await sb.auth.signInWithPassword({ email:loginEmail, password });
-        if(error) return authErr('Login fail: ' + error.message), false;
+        if(error) return authErr('Login failed: ' + error.message), false;
         await App.loadSupabaseProfile(data.user); App.enter(); return false;
       }
       const u = loginIdIsEmail ? DB.users.find(x=>(x.email||'').toLowerCase()===username.toLowerCase())
                                : userByUsername(username);
-      if(!u) return authErr('Aisa account nahi mila. Pehle Sign Up karo.'), false;
-      if(u.banned) return authErr('Ye account owner ne ban kiya hai.'), false;
-      if(DB.passwords[u.id] && DB.passwords[u.id]!==password) return authErr('Password galat hai.'), false;
+      if(!u) return authErr('Account not found. Sign up first.'), false;
+      if(u.banned) return authErr('This account has been banned by the owner.'), false;
+      if(DB.passwords[u.id] && DB.passwords[u.id]!==password) return authErr('Incorrect password.'), false;
       if(!DB.passwords[u.id]) DB.passwords[u.id]=password; // owner ka pehla local login
       DB.session=u.id; save(); toast('Welcome back, @'+u.username+'!'); App.enter(); return false;
-    }catch(e){ authErr('Kuch gadbad hui: '+e.message); return false; } },
+    }catch(e){ authErr('Something went wrong: '+e.message); return false; } },
   async logout(){ try{ if(sb) await sb.auth.signOut(); }catch(e){}
     DB.session=null; save(); location.reload(); }
 };
@@ -241,7 +241,7 @@ const Stories = { list:[], idx:0,
   async add(file){ try{ const err=validateFile(file,'media'); if(err) return toast(err);
       this.pending=file; this.pendingUrl=await fileToDataURL(file);
       this.renderComposer();
-    }catch(e){ toast('Story load fail: '+e.message); } },
+    }catch(e){ toast('Story failed to load: '+e.message); } },
   renderComposer(){ if(!this.pending) return;
     const isVideo=this.pending.type.startsWith('video');
     $('storyComposerMedia').innerHTML = isVideo
@@ -252,14 +252,14 @@ const Stories = { list:[], idx:0,
       ? `<div class="song-sticker">🎵 <strong>${esc(t.title)}</strong> — ${esc(t.artist)}
            <span class="muted small">${esc(t.license||'')}</span></div>
          <div class="editor-tools">
-           <button class="btn btn-small btn-ghost" onclick="Stories.pickSong()">Gaana badlo</button>
-           <button class="btn btn-small btn-ghost" onclick="Stories.removeSong()">Gaana hatado</button>
+           <button class="btn btn-small btn-ghost" onclick="Stories.pickSong()">Change song</button>
+           <button class="btn btn-small btn-ghost" onclick="Stories.removeSong()">Remove song</button>
          </div>`
       : `<button class="btn btn-gold btn-small" onclick="Stories.pickSong()">🎵 Add song (Music Hub)</button>
-         <p class="muted small">Sirf copyright-free / licensed gaane milenge, credit ke saath.</p>`;
+         <p class="muted small">Only copyright-free / licensed songs, with credit.</p>`;
     $('storyComposer').classList.remove('hidden'); },
   pickSong(){ $('storyComposer').classList.add('hidden');
-    toast('🎵 Gaana chuno, phir "Use in story" dabao — story wahi se lagegi.');
+    toast('🎵 Choose a song, then tap "Story" — it will be added to your story.');
     App.go('music'); },
   removeSong(){ DB.storyAudio=null; save(); this.renderComposer(); },
   cancelComposer(){ this.pending=null; this.pendingUrl='';
@@ -283,9 +283,9 @@ const Stories = { list:[], idx:0,
         media_type:file.type.startsWith('video')?'video':'image', music,
         created_at:Date.now()});
       DB.storyAudio=null; save(); this.cancelComposer(); this.render();
-      toast(music ? '🎵 Story gaane ke saath lag gayi! 24 ghante dikhegi.'
-                  : 'Story lag gayi! 24 ghante dikhegi.');
-    }catch(e){ toast('Story upload fail: '+e.message); } },
+      toast(music ? '🎵 Story shared with song! Visible for 24 hours.'
+                  : 'Story shared! Visible for 24 hours.');
+    }catch(e){ toast('Story upload failed: '+e.message); } },
   open(userId){ this.list=DB.stories.filter(s=>s.user_id===userId); this.idx=0;
     if(!this.list.length) return; $('storyViewer').classList.remove('hidden'); this.show(); },
   show(){ const s=this.list[this.idx]; if(!s) return this.close();
@@ -300,18 +300,18 @@ const Stories = { list:[], idx:0,
     $('storyLikeBtn').textContent = (liked?'❤️ Liked':'🤍 Like') + (count?` (${count})`:'');
     const db=$('storyDeleteBtn'); if(db) db.classList.toggle('hidden', !(me()&&s.user_id===me().id)); },
   async deleteMine(){ const s=this.list[this.idx]; if(!s||!me()||s.user_id!==me().id) return;
-    if(!confirm('Ye story delete kar du?')) return;
+    if(!confirm('Delete this story?')) return;
     DB.stories=DB.stories.filter(x=>x.id!==s.id);
     if(sb) try{ await sb.from('stories').delete().eq('id',s.id); }catch(e){}
     save(); this.list=this.list.filter(x=>x.id!==s.id); this.render();
-    toast('Story delete ho gayi.');
+    toast('Story deleted.');
     this.list.length ? this.show() : this.close(); },
   async like(){ const s=this.list[this.idx]; if(!s||!me()) return;
     const i=DB.storyLikes.findIndex(l=>l.story_id===s.id && l.user_id===me().id);
     if(i>=0){ DB.storyLikes.splice(i,1); if(sb) sb.from('story_likes').delete().eq('story_id',s.id).eq('user_id',me().id).then(()=>{}); }
     else { DB.storyLikes.push({story_id:s.id,user_id:me().id});
       if(sb) sb.from('story_likes').insert({story_id:s.id,user_id:me().id}).then(()=>{});
-      notify(s.user_id,'@'+me().username+' ne tumhari story like ki ❤️'); }
+      notify(s.user_id,'@'+me().username+' liked your story ❤️'); }
     save(); this.show(); },
   /* Story ka gaana: sticker + play. Browser autoplay rok de to
      "Gaana chalao" button dikhta hai, tap par bajta hai. */
@@ -321,13 +321,13 @@ const Stories = { list:[], idx:0,
     if(!s.music || !s.music.audio_url){ box.innerHTML=''; if(btn) btn.classList.add('hidden'); return; }
     box.innerHTML=`<div class="song-sticker">🎵 <strong>${esc(s.music.title)}</strong> — ${esc(s.music.artist)}
       <span class="muted small">${esc(s.music.license||'')}</span>
-      <button id="storyPlayBtn" class="btn btn-small btn-gold hidden" onclick="Stories.tapPlay()">▶ Gaana chalao</button></div>`;
+      <button id="storyPlayBtn" class="btn btn-small btn-gold hidden" onclick="Stories.tapPlay()">▶ Play song</button></div>`;
     if(btn){ btn.classList.remove('hidden'); btn.textContent=p.muted?'🔇 Unmute':'🔊 Mute'; }
     p.src=s.music.audio_url; p.loop=true;
     p.play().catch(()=>{ const b=$('storyPlayBtn'); if(b) b.classList.remove('hidden'); }); },
   tapPlay(){ const p=$('storyAudioPlayer'); if(!p) return;
     p.play().then(()=>{ const b=$('storyPlayBtn'); if(b) b.classList.add('hidden'); })
-      .catch(()=>toast('Gaana play nahi hua — network dikkat hai.')); },
+      .catch(()=>toast('Song could not play — check your connection.')); },
   toggleMute(){ const p=$('storyAudioPlayer'), btn=$('storyMuteBtn'); if(!p) return;
     p.muted=!p.muted; if(btn) btn.textContent=p.muted?'🔇 Unmute':'🔊 Mute';
     if(!p.muted && p.paused) this.tapPlay(); },
@@ -355,30 +355,29 @@ function actionBar(v){
     <button class="action-btn" onclick="Actions.report('${v.id}')">🚩 Report</button>
   </div>`; }
 const Actions = {
-  async toggle(kind, videoId){ if(!me()) return toast('Pehle login karo.');
+  async toggle(kind, videoId){ if(!me()) return toast('Log in first.');
     const arr=DB[kind]; const i=arr.findIndex(x=>x.video_id===videoId&&x.user_id===me().id);
     const v=DB.videos.find(x=>x.id===videoId);
     if(i>=0){ arr.splice(i,1); if(sb) sb.from(kind).delete().eq('video_id',videoId).eq('user_id',me().id).then(()=>{}); }
     else { arr.push({video_id:videoId,user_id:me().id});
       if(sb) sb.from(kind).insert({video_id:videoId,user_id:me().id}).then(()=>{});
-      if(v) notify(v.user_id,'@'+me().username+' ne tumhari video par '+
-        ({likes:'like kiya ❤️',saves:'save kiya 🔖',reposts:'repost kiya 🔁'}[kind]||'action kiya')); }
+      if(v) notify(v.user_id,'@'+me().username+' '+({likes:'liked your post ❤️',saves:'saved your post 🔖',reposts:'reposted your post 🔁'}[kind]||'interacted with your post')); }
     save(); Feed.render(); Reels.render(true); Videos.render(); },
   pin(videoId){ const v=DB.videos.find(x=>x.id===videoId); if(!v||!me()) return;
-    if(v.user_id!==me().id&&!isOwnerUser(me())) return toast('Sirf apni post pin kar sakte ho.');
+    if(v.user_id!==me().id&&!isOwnerUser(me())) return toast('You can only pin your own posts.');
     v.pinned=!v.pinned; save(); Feed.render(); Profile.render(App.profileUserId);
-    toast(v.pinned?'Post pin ho gayi 📌':'Pin hat gaya.'); },
-  report(videoId){ const reason=prompt('Report ki wajah likho (spam / galat content / dusra):');
+    toast(v.pinned?'Post pinned 📌':'Post unpinned.'); },
+  report(videoId){ const reason=prompt('Why are you reporting this? (spam / inappropriate content / other):');
     if(!reason) return; (DB.reports=DB.reports||[]).push({id:uid(),video_id:videoId,by:me()?me().id:null,reason,created_at:Date.now()});
     save(); if(sb) sb.from('reports').insert({target_type:'video',target_id:videoId,reporter_id:me()?me().id:null,reason}).then(()=>{});
-    toast('Report owner ko bhej di gayi. Dhanyavaad 🙏'); },
+    toast('Report sent to the owner. Thank you 🙏'); },
   doubleTap(el,videoId){ const h=document.createElement('div'); h.className='heart-pop'; h.textContent='❤️';
     el.appendChild(h); setTimeout(()=>h.remove(),650);
     if(me()&&!DB.likes.some(x=>x.video_id===videoId&&x.user_id===me().id)) this.toggle('likes',videoId); },
   async share(videoId){ const v=DB.videos.find(x=>x.id===videoId);
     const url=location.origin+location.pathname+'#video/'+videoId;
     try{ if(navigator.share) await navigator.share({title:v?v.title:'VYRO',url});
-      else { await navigator.clipboard.writeText(url); toast('Link copy ho gaya — kahin bhi share karo!'); } }
+      else { await navigator.clipboard.writeText(url); toast('Link copied — share it anywhere!'); } }
     catch(e){ /* user ne cancel kiya */ } }
 };
 const Feed = { tab:'foryou', limit:10,
@@ -388,7 +387,7 @@ const Feed = { tab:'foryou', limit:10,
     let list=[...DB.videos].reverse();
     if(this.tab==='following'&&me()) list=list.filter(v=>isFollowing(me().id,v.user_id)||v.user_id===me().id);
     list.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
-    if(!list.length){ el.innerHTML=`<div class="empty">📭 ${this.tab==='following'?'Following feed khaali hai — kuch creators ko follow karo!':'Abhi koi post nahi hai. Create tab se pehli post karo!'}</div>`; return; }
+    if(!list.length){ el.innerHTML=`<div class="empty">📭 ${this.tab==='following'?'Your following feed is empty — follow some creators!':'No posts yet. Share your first post from the Create tab!'}</div>`; return; }
     const page=list.slice(0,this.limit);
     el.innerHTML=page.map(v=>{ const u=userById(v.user_id);
       return `<article class="post-card">
@@ -401,7 +400,7 @@ const Feed = { tab:'foryou', limit:10,
         </div>
         ${actionBar(v)}
         <p class="post-caption"><strong>${esc(u?u.username:'')}</strong> ${esc(v.title||'')}</p></article>`; }).join('')
-      + (list.length>this.limit?`<button class="btn btn-ghost" onclick="Feed.more()">Aur load karo (pagination)</button>`:''); } };
+      + (list.length>this.limit?`<button class="btn btn-ghost" onclick="Feed.more()">Load more</button>`:''); } };
 const Reels = { soundOn:false, observer:null,
   toggleSound(from){ const reel=from.closest('.reel'); const v=reel&&reel.querySelector('video'); if(!v) return;
     this.soundOn=v.muted; document.querySelectorAll('.reel video').forEach(x=>{ x.muted=!this.soundOn; x.volume=1; });
@@ -409,7 +408,7 @@ const Reels = { soundOn:false, observer:null,
     if(v.paused) v.play().catch(()=>{}); },
   render(keep){ const el=$('reelsList'); const top=keep?el.scrollTop:0;
     if(!DB.videos.length){ el.innerHTML=`<div class="empty" style="height:100%;display:grid;place-items:center">
-      🎞️ Reels khaali hain — Create tab se upload karo, yahan full-screen chalegi.</div>`; return; }
+      🎞️ No reels yet — upload from the Create tab and it will play here full-screen.</div>`; return; }
     el.innerHTML=[...DB.videos].reverse().map(v=>{ const u=userById(v.user_id); const m=me();
       const liked=m&&DB.likes.some(x=>x.video_id===v.id&&x.user_id===m.id);
       const saved=m&&DB.saves.some(x=>x.video_id===v.id&&x.user_id===m.id);
@@ -441,7 +440,7 @@ const Reels = { soundOn:false, observer:null,
       el.querySelectorAll('.reel video').forEach(v=>this.observer.observe(v));
     } } };
 const Comments = { videoId:null, parentId:null,
-  replyTo(id){ this.parentId=id; $('commentInput').placeholder='Reply likho…'; $('commentInput').focus(); },
+  replyTo(id){ this.parentId=id; $('commentInput').placeholder='Write a reply…'; $('commentInput').focus(); },
   open(id){ this.videoId=id; $('commentsDrawer').classList.remove('hidden'); this.render(); },
   close(){ $('commentsDrawer').classList.add('hidden'); },
   render(){ const list=DB.comments.filter(c=>c.video_id===this.videoId);
@@ -449,46 +448,46 @@ const Comments = { videoId:null, parentId:null,
       return `<div class="comment">${avatarHTML(u)}<div><strong>@${esc(u?u.username:'')}</strong>${badges(u)}
         <p>${c.parent_id?'<span class="muted small">↳ reply</span> ':''}${esc(c.body)}</p>
         <button class="action-btn" onclick="Comments.replyTo('${c.id}')">Reply</button></div></div>`; }).join('')
-      : `<p class="muted center">Abhi koi comment nahi — pehla comment tum karo!</p>`; },
+      : `<p class="muted center">No comments yet — be the first to comment!</p>`; },
   async add(){ const body=$('commentInput').value.trim(); if(!body||!me()) return;
-    DB.comments.push({id:uid(),video_id:this.videoId,user_id:me().id,body,parent_id:this.parentId,created_at:Date.now()}); this.parentId=null; $('commentInput').placeholder='Comment likho…';
+    DB.comments.push({id:uid(),video_id:this.videoId,user_id:me().id,body,parent_id:this.parentId,created_at:Date.now()}); this.parentId=null; $('commentInput').placeholder='Add a comment…';
     if(sb) sb.from('comments').insert({video_id:this.videoId,user_id:me().id,body}).then(()=>{});
     const v=DB.videos.find(x=>x.id===this.videoId);
-    if(v) notify(v.user_id,'@'+me().username+' ne comment kiya: "'+body.slice(0,60)+'"');
+    if(v) notify(v.user_id,'@'+me().username+' commented: "'+body.slice(0,60)+'"');
     $('commentInput').value=''; save(); this.render(); Feed.render(); } };
 
 /* ================= VIDEOS UPLOAD ================= */
 const Videos = {
   async upload(){ try{
-      if(!me()) return toast('Pehle login karo.');
+      if(!me()) return toast('Log in first.');
       const file=$('videoFile').files[0]; const title=$('videoTitle').value.trim();
       const err=validateFile(file,'video'); if(err) return toast(err);
-      if(!title) return toast('Video ka title likho.');
+      if(!title) return toast('Add a title for your video.');
       const wrap=$('uploadProgressWrap'), bar=$('uploadProgress'), status=$('uploadStatus');
       wrap.classList.remove('hidden'); bar.style.width='8%';
       let url;
       if(sb){ // Real upload: Supabase Storage bucket "videos"
-        status.textContent='Supabase par upload ho raha hai…'; bar.style.width='35%';
+        status.textContent='Uploading to Supabase…'; bar.style.width='35%';
         const path=`${me().id}/${Date.now()}-${file.name.replace(/\s+/g,'_')}`;
         const { error } = await sb.storage.from('videos').upload(path,file,{upsert:false});
-        if(error) throw new Error('Upload fail: '+error.message+' (bucket "videos" bana hai? README dekho)');
+        if(error) throw new Error('Upload failed: '+error.message+' (is the "videos" bucket created? See README)');
         url=sb.storage.from('videos').getPublicUrl(path).data.publicUrl; bar.style.width='85%';
         const { data } = await sb.from('videos').insert({user_id:me().id,title,url}).select().single();
         DB.videos.push({id:(data&&data.id)||uid(),user_id:me().id,title,url,audio:DB.selectedAudio||null,created_at:Date.now()});
       } else { // Local preview: progress simulation + browser storage (permanent nahi)
-        status.textContent='Local preview me save ho raha hai (permanent nahi)…';
+        status.textContent='Saving in local preview (not permanent)…';
         for(const p of [25,50,75,92]){ bar.style.width=p+'%'; await new Promise(r=>setTimeout(r,180)); }
         url=await fileToDataURL(file);
         let thumb=''; const tf=$('videoThumb')&&$('videoThumb').files[0];
         if(tf&&!validateFile(tf,'image')) thumb=await fileToDataURL(tf);
         DB.videos.push({id:uid(),user_id:me().id,title,url,thumbnail:thumb,media_type:'video',audio:DB.selectedAudio||null,created_at:Date.now()});
       }
-      bar.style.width='100%'; status.textContent='Ho gaya! Video live hai 🎉';
+      bar.style.width='100%'; status.textContent='Done! Your video is live 🎉';
       $('videoFile').value=''; $('videoTitle').value=''; save(); this.render();
       setTimeout(()=>{wrap.classList.add('hidden');bar.style.width='0';},900);
     }catch(e){ $('uploadStatus').textContent=''; toast(e.message); } },
   render(){ const el=$('videosGrid');
-    if(!DB.videos.length){ el.innerHTML=`<div class="empty">🎬 Koi video nahi hai abhi. Upar se pehli upload karo!</div>`; return; }
+    if(!DB.videos.length){ el.innerHTML=`<div class="empty">🎬 No videos yet. Upload your first one above!</div>`; return; }
     el.innerHTML=[...DB.videos].reverse().map(v=>{ const u=userById(v.user_id);
       return `<div class="video-card"><video class="video-thumb" src="${esc(v.url)}" preload="metadata" muted playsinline></video>
         <div style="flex:1;min-width:0"><strong>${esc(v.title)}</strong>
@@ -534,7 +533,7 @@ const Profile = {
       <div class="tabs" style="margin-top:1rem">${['Posts','Reels','Tagged'].map((t,i)=>
         `<button class="tab ${Profile.tab===t?'active':''}" onclick="Profile.setTab('${t}')">${t}</button>`).join('')}</div>
       <div class="grid">${Profile.tabList(u,myVideos).length?Profile.tabList(u,myVideos).map(v=>v.media_type==='photo'||v.media_type==='carousel'?`<img loading="lazy" src="${esc((v.images||[v.url])[0])}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px" alt="">`:`<video src="${esc(v.url)}" preload="metadata" muted playsinline title="${esc(v.title)}"></video>`).join(''):''}
-      ${Profile.tabList(u,myVideos).length?'':`<div class="empty" style="grid-column:1/-1">Is tab me abhi kuch nahi hai.</div>`}</div>`; },
+      ${Profile.tabList(u,myVideos).length?'':`<div class="empty" style="grid-column:1/-1">Nothing here yet.</div>`}</div>`; },
   tab:'Posts',
   setTab(t){ this.tab=t; this.render(App.profileUserId); },
   tabList(u,myVideos){ const m=me();
@@ -546,23 +545,23 @@ const Profile = {
       .map(st=>({id:st.id,url:st.media_url,media_type:st.media_type==='video'?'video':'photo',images:[st.media_url],title:'Highlight'}));
     return myVideos; },
   async changeCover(file){ try{ const err=validateFile(file,'image'); if(err) return toast(err);
-      me().cover=await fileToDataURL(file); save(); this.render(me().id); toast('Cover badal gaya!');
-    }catch(e){ toast('Cover fail: '+e.message); } },
+      me().cover=await fileToDataURL(file); save(); this.render(me().id); toast('Cover updated!');
+    }catch(e){ toast('Cover update failed: '+e.message); } },
   togglePrivate(){ me().is_private=!me().is_private; save();
     if(sb) sb.from('profiles').update({is_private:me().is_private}).eq('id',me().id).then(()=>{});
-    this.render(me().id); toast(me().is_private?'Account private ho gaya 🔒':'Account public ho gaya 🌐'); },
+    this.render(me().id); toast(me().is_private?'Account is now private 🔒':'Account is now public 🌐'); },
   async changeDP(file){ try{ const err=validateFile(file,'image'); if(err) return toast(err);
       let url=await fileToDataURL(file);
       if(sb&&me()){ const path=`${me().id}/dp-${Date.now()}`;
         const {error}=await sb.storage.from('avatars').upload(path,file,{upsert:true});
         if(!error){ url=sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
           await sb.from('profiles').update({avatar:url}).eq('id',me().id); } }
-      me().avatar=url; save(); this.render(me().id); toast('DP badal gayi!');
-    }catch(e){ toast('DP upload fail: '+e.message); } },
+      me().avatar=url; save(); this.render(me().id); toast('Profile picture updated!');
+    }catch(e){ toast('Profile picture upload failed: '+e.message); } },
   // Edit profile: asal modal form (prompt() kai browser/PWA me khulta hi nahi tha,
   // isliye button dead lagta tha).
   editBio(){ this.openEditProfile(); },
-  openEditProfile(){ const m=me(); if(!m) return toast('Pehle login karo.');
+  openEditProfile(){ const m=me(); if(!m) return toast('Log in first.');
     const owner=isOwnerUser(m);
     $('editName').value=m.name||''; $('editUsername').value=m.username||'';
     $('editBio').value=owner?INSTAGRAM_URL:(m.bio||'');
@@ -574,7 +573,7 @@ const Profile = {
   closeEditProfile(){ $('editProfileModal').classList.add('hidden'); },
   async saveEditProfile(){ const m=me(); if(!m) return;
     const owner=isOwnerUser(m);
-    const name=$('editName').value.trim().slice(0,60); const un=$('editUsername').value.trim().toLowerCase(); if(un&&un!==m.username){ if(DB.users.some(u=>u.id!==m.id&&u.username.toLowerCase()===un)){toast('Ye username liya hua hai');return;} m.username=un; }
+    const name=$('editName').value.trim().slice(0,60); const un=$('editUsername').value.trim().toLowerCase(); if(un&&un!==m.username){ if(DB.users.some(u=>u.id!==m.id&&u.username.toLowerCase()===un)){toast('That username is taken.');return;} m.username=un; }
     if(name) m.name=name;
     if(!owner){ m.bio=$('editBio').value.trim().slice(0,160);
       const link=$('editLink').value.trim().slice(0,200);
@@ -582,11 +581,11 @@ const Profile = {
     save(); this.closeEditProfile(); this.render(m.id);
     if(sb){ const {error}=await sb.from('profiles')
       .update(owner?{name:m.name}:{name:m.name,bio:m.bio,links:m.links}).eq('id',m.id);
-      if(error){ toast('Profile yahan save hua, server par nahi gaya — net check karke dobara save karo.'); return; } }
-    toast('Profile update ho gaya!'); },
+      if(error){ toast('Profile saved here but not on the server — check your connection and save again.'); return; } }
+    toast('Profile updated!'); },
   async share(userId){ const u=userById(userId); const url=this.profileURL(u);
     try{ if(navigator.share) await navigator.share({title:'@'+u.username+' — VYRO',url});
-      else{ await navigator.clipboard.writeText(url); toast('Profile link copy ho gaya!'); } }catch(e){} },
+      else{ await navigator.clipboard.writeText(url); toast('Profile link copied!'); } }catch(e){} },
   // QR: pehle page par loaded library, na chale to dusre free CDN se
   // qrcode-generator load karke khud canvas par modules banao.
   // Ek CDN fail ho to bhi asal scan hone wala QR banta hai.
@@ -617,13 +616,13 @@ const Profile = {
       if(qr.isDark(r,c)) ctx.fillRect(off+c*cell,off+r*cell,cell,cell); },
   async showQR(userId){ const u=userById(userId); if(!u) return;
     const url=this.profileURL(u); this._qrUsername=u.username;
-    $('qrTitle').textContent='@'+u.username+' ka QR'; $('qrUrl').textContent=url;
+    $('qrTitle').textContent='@'+u.username+"'s QR"; $('qrUrl').textContent=url;
     $('qrModal').classList.remove('hidden');
     const canvas=$('qrCanvas');
     const ctx=canvas.getContext('2d');
     ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
     ctx.fillStyle='#111'; ctx.font='13px sans-serif'; ctx.textAlign='center';
-    ctx.fillText('QR ban raha hai…',canvas.width/2,canvas.height/2);
+    ctx.fillText('Creating QR…',canvas.width/2,canvas.height/2);
     try{ const lib=await this.loadQRLib();
       if(lib==='node') await QRCode.toCanvas(canvas,url,{width:240,margin:2});
       else if(lib==='gen') this.drawQRModules(canvas,url);
@@ -631,24 +630,24 @@ const Profile = {
     }catch(e){ ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
       ctx.fillStyle='#111'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center';
       ctx.fillText('@'+u.username,120,105); ctx.font='11px sans-serif';
-      ctx.fillText('QR abhi nahi ban paya — net check karke',120,130);
-      ctx.fillText('dobara kholo, ya neeche wala link share karo.',120,148); } },
+      ctx.fillText('QR could not be created — check your',120,130);
+      ctx.fillText('connection and reopen, or share the link below.',120,148); } },
   closeQR(){ $('qrModal').classList.add('hidden'); },
   downloadQR(){ try{ const a=document.createElement('a');
       a.download='vyro-'+(this._qrUsername||'profile')+'-qr.png';
       a.href=$('qrCanvas').toDataURL('image/png');
       document.body.appendChild(a); a.click(); a.remove();
-      toast('QR download ho gaya!');
-    }catch(e){ toast('QR download nahi hua — screenshot le lo ya link share karo.'); } }
+      toast('QR downloaded!');
+    }catch(e){ toast('QR download failed — take a screenshot or share the link.'); } }
 };
-const Follow = { async toggle(userId){ if(!me()) return toast('Pehle login karo.');
+const Follow = { async toggle(userId){ if(!me()) return toast('Log in first.');
     if(me().id===userId) return;
     const i=DB.follows.findIndex(f=>f.follower_id===me().id&&f.following_id===userId);
     if(i>=0){ DB.follows.splice(i,1);
       if(sb) sb.from('follows').delete().eq('follower_id',me().id).eq('following_id',userId).then(()=>{}); }
     else{ DB.follows.push({follower_id:me().id,following_id:userId});
       if(sb) sb.from('follows').insert({follower_id:me().id,following_id:userId}).then(()=>{});
-      notify(userId,'@'+me().username+' ne tumhe follow kiya 🎉'); }
+      notify(userId,'@'+me().username+' started following you 🎉'); }
     save(); Profile.render(userId); Search.run($('searchInput').value||''); } };
 
 const FollowList = { show(kind){ this.showFor(me()&&me().id,kind); },
@@ -659,14 +658,14 @@ const FollowList = { show(kind){ this.showFor(me()&&me().id,kind); },
       return u?`<div class="user-row">${avatarHTML(u)}<div class="grow"><strong>@${esc(u.username)}</strong>${badges(u)}<br>
         <span class="muted small">${esc(u.name||'')}</span></div>
         <button class="btn btn-ghost btn-small" onclick="FollowList.close();Profile.open('${u.id}')">Profile</button></div>`:''; }).join('')
-      : `<div class="empty">Abhi koi ${kind==='followers'?'follower':'following'} nahi hai.</div>`;
+      : `<div class="empty">No ${kind==='followers'?'followers':'following'} yet.</div>`;
     $('followListModal').classList.remove('hidden'); },
   close(){ $('followListModal').classList.add('hidden'); } };
 
 /* ================= SEARCH ================= */
 const Search = { async run(q){ q=String(q||'').trim().toLowerCase().replace(/^@/,'');
     const el=$('searchResults');
-    if(!q){ el.innerHTML=`<p class="muted">Username likhna shuru karo…</p>`; return; }
+    if(!q){ el.innerHTML=`<p class="muted">Start typing a username…</p>`; return; }
     if(sb){ try{ const { data } = await sb.from('profiles').select('*')
         .or(`username.ilike.%${q}%,name.ilike.%${q}%`).limit(30);
       (data||[]).forEach(p=>{ if(!DB.users.find(u=>u.id===p.id)) DB.users.push(p); });
@@ -682,7 +681,31 @@ const Search = { async run(q){ q=String(q||'').trim().toLowerCase().replace(/^@/
       <button class="btn btn-ghost btn-small" onclick="Profile.open('${u.id}')">Profile</button>
       ${me()&&me().id!==u.id?`<button class="btn btn-gold btn-small" onclick="Follow.toggle('${u.id}')">${isFollowing(me().id,u.id)?'Following':'Follow'}</button>`:''}
       </div>`).join('')
-      :`<div class="empty">😕 "@${esc(q)}" jaisa koi user nahi mila.</div>`; } };
+      :`<div class="empty">😕 No user found for "@${esc(q)}".</div>`; } };
+
+
+/* ---------- Notes (24h, mutual followers only) ---------- */
+const NOTE_TTL_MS = 24*3600*1000;
+function noteCreatedMs(n){ if(!n) return 0;
+  if(typeof n.created_at==='number') return n.created_at;
+  const t=n.created_at?new Date(n.created_at).getTime():0; return isNaN(t)?0:t; }
+function noteExpired(n){ if(!n) return true;
+  if(n.expires_at){ const e=typeof n.expires_at==='number'?n.expires_at:new Date(n.expires_at).getTime();
+    if(!isNaN(e)&&e) return Date.now()>=e; }
+  const c=noteCreatedMs(n); return c ? (Date.now()-c>=NOTE_TTL_MS) : false; }
+function noteTextOf(n){ return (n&&(n.text||n.body))||''; }
+function noteSongOf(n){ if(!n) return null;
+  if(n.song&&n.song.title) return n.song;
+  if(n.song_title) return {title:n.song_title,artist:n.song_artist||'',
+    audio_url:n.song_audio_url||'',start:n.song_start||0};
+  return null; }
+function activeNotes(){ let changed=false;
+  DB.notes=(DB.notes||[]).filter(n=>{ if(noteExpired(n)){ changed=true; return false; } return true; });
+  // Legacy notes without a timestamp get stamped once, so they expire 24h from now.
+  DB.notes.forEach(n=>{ if(!noteCreatedMs(n)&&!n.expires_at){ n.created_at=Date.now(); changed=true; } });
+  if(changed) save();
+  return DB.notes; }
+function myActiveNote(){ return me()?activeNotes().find(n=>n.user_id===me().id)||null:null; }
 
 /* ================= CHAT ================= */
 const Chat = { activeId:null,
@@ -691,27 +714,27 @@ const Chat = { activeId:null,
     return u?'@'+u.username:'Chat'; },
   myConvs(){ return DB.conversations.filter(c=>c.member_ids.includes(me().id)); },
   renderNotes(){ const row=$('notesRow'); if(!row||!me()) return;
-    const notes=DB.notes||[]; const mine=notes.find(n=>n.user_id===me().id);
-    const others=notes.filter(n=>n.user_id!==me().id);
+    const notes=activeNotes(); const mine=notes.find(n=>n.user_id===me().id);
+    // Others' notes: mutual followers only (I follow them AND they follow me).
+    const others=notes.filter(n=>n.user_id!==me().id
+      && isFollowing(me().id,n.user_id) && isFollowing(n.user_id,me().id));
+    const label=n=>{ const s=noteSongOf(n); const t=noteTextOf(n);
+      return t || (s?('🎵 '+s.title):''); };
     row.innerHTML=`<button class="note-item" onclick="Chat.setNote()">
-      <span class="note-bubble">${esc(mine?mine.text:'Jump in with a note...')}</span>
+      <span class="note-bubble">${esc(mine?label(mine):'Share a thought...')}</span>
       ${avatarHTML(me(),'big')}<span>Your note</span></button>`
       +others.map(n=>{ const u=userById(n.user_id); return u?`<button class="note-item" onclick="Chat.startWith('${u.id}')">
-        <span class="note-bubble">${esc(n.text)}</span>${avatarHTML(u,'big')}<span>@${esc(u.username)}</span></button>`:''; }).join(''); },
-  async setNote(){ const text=prompt('Note likho (60 akshar tak):',''); if(text===null) return;
-    DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
-    if(text.trim()) DB.notes.push({user_id:me().id,text:text.trim().slice(0,60)});
-    save(); this.renderNotes();
-    if(sb) try{ await sb.from('notes').delete().eq('user_id',me().id);
-      if(text.trim()) await sb.from('notes').insert({user_id:me().id,text:text.trim().slice(0,60)}); }catch(e){}
-    toast(text.trim()?'Note lag gaya ✦':'Note hat gaya.'); },
+        <span class="note-bubble">${esc(label(n))}</span>${avatarHTML(u,'big')}<span>@${esc(u.username)}</span></button>`:''; }).join(''); },
+  setNote(){ if(!me()) return toast('Log in first.');
+    const mine=myActiveNote();
+    if(mine) this.openNoteSheet(mine); else this.openNoteEditor(); },
   renderList(){ if(!me()) return; this.renderNotes();
     const cu=$('chatUsername'); if(cu) cu.textContent=me().username;
     // Message requests (jo follow nahi karte, unke message yahan)
     const reqs=DB.requests.filter(r=>r.to_id===me().id&&r.status==='pending');
     $('chatRequests').innerHTML=reqs.map(r=>{ const u=userById(r.from_id);
       return `<div class="request-card"><strong>📩 Message request</strong>
-        <p class="muted small">@${esc(u?u.username:'')} tumhe message karna chahta hai (tumne follow nahi kiya).</p>
+        <p class="muted small">@${esc(u?u.username:'')} wants to message you (you don't follow them).</p>
         <p>"${esc(r.preview||'')}"</p>
         <button class="btn btn-gold btn-small" onclick="Chat.acceptRequest('${r.id}')">Accept</button><button class="btn btn-ghost btn-small" onclick="Chat.declineRequest('${r.id}')">Block</button>
         <button class="btn btn-ghost btn-small" onclick="Chat.declineRequest('${r.id}')">Decline</button></div>`; }).join('');
@@ -725,10 +748,10 @@ const Chat = { activeId:null,
         ${c.is_group?'<div class="avatar">👥</div>':avatarHTML(other)}
         <div class="grow"><strong>${esc(other?(other.name||other.username):this.convTitle(c))}</strong>
         <p>${last?esc(last.body||'📎 Media'):'Send a message'}</p></div></button>`; }).join('')
-      :`<div class="empty">💬 Abhi koi chat nahi hai. Search se user dhoondo aur message karo!</div>`;
+      :`<div class="empty">💬 No chats yet. Search for a user and send a message!</div>`;
     if(window.Calls) Calls.renderHistory();
     if(this.activeId) this.renderThread(); },
-  startWith(userId){ if(!me()) return toast('Pehle login karo.');
+  startWith(userId){ if(!me()) return toast('Log in first.');
     let c=DB.conversations.find(x=>!x.is_group&&x.member_ids.includes(me().id)&&x.member_ids.includes(userId));
     if(!c){ c={id:uid(),is_group:false,name:'',member_ids:[me().id,userId]}; DB.conversations.push(c); save(); }
     App.go('chat'); this.openThread(c.id); },
@@ -742,11 +765,11 @@ const Chat = { activeId:null,
     $('threadMessages').innerHTML=msgs.length?msgs.map(m=>{ const mine=m.sender_id===me().id;
       const u=userById(m.sender_id); let inner='';
       if(m.media_url){ const seen=m.seen_by||[]; const myViews=seen.filter(id=>id===me().id).length;
-        if(!mine&&m.view_limit>0&&myViews>=m.view_limit) inner=`<em class="muted">👁️ Media expire ho gaya (view limit khatam)</em>`;
+        if(!mine&&m.view_limit>0&&myViews>=m.view_limit) inner=`<em class="muted">👁️ Media expired (view limit reached)</em>`;
         else inner=(m.media_type==='video'?`<video src="${esc(m.media_url)}" controls playsinline></video>`
           :m.media_type==='audio'?`<span class="voice-note"><button class="voice-play" onclick="Chat.playVoice(this,'${esc(m.media_url)}')">▶</button><span class="wave">${'|'.repeat(28)}</span><span class="voice-time"></span></span>`
                                            :`<img src="${esc(m.media_url)}" alt="photo">`)
-          +(m.view_limit>0?`<small>👁️ View ${m.view_limit===1?'once':'twice'}${mine?'':' — khulne par count hoga'}</small>`:'');
+          +(m.view_limit>0?`<small>👁️ View ${m.view_limit===1?'once':'twice'}${mine?'':' — counts when opened'}</small>`:'');
         if(!mine&&m.view_limit>0&&myViews<m.view_limit){ m.seen_by=[...seen,me().id]; save(); } }
       if(m.body) inner+=`<div>${esc(m.body)}</div>`;
       return `<div class="msg ${mine?'me':''}" oncontextmenu="event.preventDefault();this.classList.add('show-actions')" ontouchstart="this._t=setTimeout(()=>this.classList.add('show-actions'),500)" ontouchend="clearTimeout(this._t)" onclick="this.classList.toggle('show-actions')">${mine?'':`<small>@${esc(u?u.username:'')}</small>`}${inner}
@@ -763,12 +786,12 @@ const Chat = { activeId:null,
       :`<p class="muted center">Send the first message</p>`;
     const calls=(DB.callHistory||[]).filter(h=>h.conversation_id===this.activeId);
     if(calls.length) $('threadMessages').innerHTML+=calls.slice().reverse().map(h=>
-      `<div class="call-line">${h.kind==='video'?'🎥':'📞'} ${h.direction==='missed'?'Missed call':h.direction==='incoming'?'Incoming call':'Outgoing call'}${h.duration_sec?' • '+Calls.fmtDur(h.duration_sec):''} • ${new Date(h.at).toLocaleString('hi-IN')}</div>`).join('');
+      `<div class="call-line">${h.kind==='video'?'🎥':'📞'} ${h.direction==='missed'?'Missed call':h.direction==='incoming'?'Incoming call':'Outgoing call'}${h.duration_sec?' • '+Calls.fmtDur(h.duration_sec):''} • ${new Date(h.at).toLocaleString('en-IN')}</div>`).join('');
     const pinned=msgs.filter(m=>m.pinned);
     const pb=$('pinnedBox'); if(pb) pb.innerHTML=pinned.length?`<div class="request-card">📌 ${esc(pinned[pinned.length-1].body||'Pinned media')}</div>`:'';
     const er=$('emojiRow'); if(er) er.innerHTML=['😀','😂','❤️','🔥','👍','😮','😢','🎉'].map(e=>
       `<button class="action-btn" onclick="Chat.sendEmoji('${e}')">${e}</button>`).join('');
-    const sr=$('smartReplies'); if(sr) sr.innerHTML=['👍 Thik hai','😂 Haha','Kal baat karte hain','Bhej do'].map(t=>
+    const sr=$('smartReplies'); if(sr) sr.innerHTML=['👍 Okay','😂 Haha','Talk tomorrow','Send it'].map(t=>
       `<button class="action-btn" onclick="Chat.quick('${t}')">${t}</button>`).join('');
     const box=$('threadMessages'); box.scrollTop=box.scrollHeight;
     const head=$('threadTitle'); if(head&&this.activeId){ const c=DB.conversations.find(x=>x.id===this.activeId);
@@ -785,9 +808,9 @@ const Chat = { activeId:null,
   async deliver(conv, payload){
     if(!this.gateCheck(conv)){ const other=conv.member_ids.find(id=>id!==me().id);
       DB.requests.push({id:uid(),from_id:me().id,to_id:other,status:'pending',
-        preview:payload.body||'📎 Media bheja hai',payload,conversation_id:conv.id});
-      save(); toast('Tumne follow nahi kiya hai — message request me gaya. Accept hone par pahunchega.');
-      notify(other,'@'+me().username+' ne message request bheji 📩'); return; }
+        preview:payload.body||'📎 Sent media',payload,conversation_id:conv.id});
+      save(); toast("You don't follow them — sent as a message request. It will be delivered if accepted.");
+      notify(other,'@'+me().username+' sent you a message request 📩'); return; }
     const msg={id:uid(),conversation_id:conv.id,sender_id:me().id,seen_by:[],created_at:Date.now(),...payload};
     DB.messages.push(msg); save(); this.renderThread();
     if(sb){ try{
@@ -800,13 +823,13 @@ const Chat = { activeId:null,
       await sb.from('messages').insert({conversation_id:conv.id,sender_id:me().id,
         body:payload.body||null,media_url:payload.media_url||null,
         media_type:payload.media_type||null,view_limit:payload.view_limit||0});
-    }catch(e){ toast('Message server par nahi gaya, dobara try karo.'); } }
+    }catch(e){ toast('Message could not reach the server. Try again.'); } }
     conv.member_ids.filter(id=>id!==me().id).forEach(id=>
-      notify(id,'@'+me().username+' ka naya message 💬'));
+      notify(id,'@'+me().username+' sent you a message 💬'));
     this.renderThread(); },
   sendText(){ const body=$('chatInput').value.trim(); if(!body||!this.activeId) return;
     if(/(https?:\/\/\S+.*){3,}|free money|otp bhejo|password bhejo/i.test(body))
-      return toast('✦ Lyra ne spam roka.');
+      return toast('✦ Lyra blocked that as spam.');
     const conv=DB.conversations.find(c=>c.id===this.activeId);
     $('chatInput').value=''; this.deliver(conv,{body,view_limit:0}); },
   async sendMedia(file, dataUrl){ const conv=DB.conversations.find(c=>c.id===this.activeId);
@@ -822,9 +845,9 @@ const Chat = { activeId:null,
     let conv=DB.conversations.find(c=>c.id===r.conversation_id);
     if(!conv){ conv={id:uid(),is_group:false,name:'',member_ids:[r.from_id,r.to_id]}; DB.conversations.push(conv); }
     DB.messages.push({id:uid(),conversation_id:conv.id,sender_id:r.from_id,seen_by:[],created_at:Date.now(),...r.payload});
-    save(); this.renderList(); toast('Request accept ho gayi ✅'); },
+    save(); this.renderList(); toast('Request accepted ✅'); },
   declineRequest(id){ const r=DB.requests.find(x=>x.id===id); if(r) r.status='declined';
-    save(); this.renderList(); toast('Request decline kar di.'); },
+    save(); this.renderList(); toast('Request declined.'); },
   openGroupModal(){ $('groupModal').classList.remove('hidden');
     // Khud ko list se hatao — id ke saath username bhi, taaki duplicate
     // @a8viiiiix account (alag id, wahi username) bhi selectable na aaye.
@@ -832,15 +855,15 @@ const Chat = { activeId:null,
       && String(u.username||'').toLowerCase()!==String(me().username||'').toLowerCase()).map(u=>
       `<label class="user-row" style="cursor:pointer"><input type="checkbox" class="group-member" value="${u.id}" style="width:auto">
        <span class="grow">@${esc(u.username)}${badges(u)}</span></label>`).join('')
-      ||'<p class="muted">Group ke liye pehle kuch users chahiye.</p>'; },
+      ||'<p class="muted">You need some users first to create a group.</p>'; },
   closeGroupModal(){ $('groupModal').classList.add('hidden'); },
   createGroup(){ const name=$('groupName').value.trim();
     const members=[...document.querySelectorAll('.group-member:checked')].map(x=>x.value);
-    if(!name) return toast('Group ka naam likho.');
-    if(members.length<2) return toast('Kam se kam 2 members choose karo.');
+    if(!name) return toast('Enter a group name.');
+    if(members.length<2) return toast('Choose at least 2 members.');
     const c={id:uid(),is_group:true,name,member_ids:[me().id,...members]};
     DB.conversations.push(c); save(); this.closeGroupModal(); this.renderList(); this.openThread(c.id);
-    toast('Group "'+name+'" ban gaya 👥'); }
+    toast('Group "'+name+'" created 👥'); }
 };
 
 /* ================= PIC EDITOR (canvas) ================= */
@@ -848,7 +871,7 @@ const Editor = { img:null, filterVal:'none', rotation:0, pendingFile:null,
   open(file){ this.pendingFile=file; const url=URL.createObjectURL(file);
     const img=new Image(); img.onload=()=>{ this.img=img; this.filterVal='none'; this.rotation=0;
       $('editorModal').classList.remove('hidden'); this.draw(); };
-    img.onerror=()=>toast('Photo khul nahi payi, dusri try karo.'); img.src=url; },
+    img.onerror=()=>toast('Photo could not be opened. Try another one.'); img.src=url; },
   draw(){ const c=$('editorCanvas'); if(!this.img) return;
     const max=720, scale=Math.min(1,max/Math.max(this.img.width,this.img.height));
     c.width=this.img.width*scale; c.height=this.img.height*scale;
@@ -861,7 +884,7 @@ const Editor = { img:null, filterVal:'none', rotation:0, pendingFile:null,
     const tmp=document.createElement('canvas'); tmp.width=tmp.height=s;
     tmp.getContext('2d').drawImage(c,(c.width-s)/2,(c.height-s)/2,s,s,0,0,s,s);
     const img=new Image(); img.onload=()=>{this.img=img;this.rotation=0;this.draw();};
-    img.src=tmp.toDataURL('image/png'); toast('Square crop ho gaya ✂️'); },
+    img.src=tmp.toDataURL('image/png'); toast('Square crop applied ✂️'); },
   addText(){ const t=$('editorText').value.trim(); if(!t) return;
     const c=$('editorCanvas'), ctx=c.getContext('2d');
     ctx.filter='none'; ctx.font=`900 ${Math.max(22,c.width/12)}px sans-serif`;
@@ -870,7 +893,7 @@ const Editor = { img:null, filterVal:'none', rotation:0, pendingFile:null,
     ctx.fillText(t,c.width/2,c.height-28); $('editorText').value=''; },
   async send(){ try{ const dataUrl=$('editorCanvas').toDataURL('image/jpeg',0.9);
       this.close(); await Chat.sendMedia(this.pendingFile,dataUrl);
-    }catch(e){ toast('Photo bhejne me dikkat: '+e.message); } },
+    }catch(e){ toast('Could not send photo: '+e.message); } },
   close(){ $('editorModal').classList.add('hidden'); }
 };
 
@@ -878,8 +901,8 @@ const Editor = { img:null, filterVal:'none', rotation:0, pendingFile:null,
 const Notifications = { render(){ const list=me()?DB.notifications.filter(n=>n.user_id===me().id):[];
     $('notifList').innerHTML=list.length?list.map(n=>
       `<div class="notif ${n.read?'':'unread'}">${esc(n.text)}<br>
-       <span class="muted small">${new Date(n.created_at).toLocaleString('hi-IN')}</span></div>`).join('')
-      :`<div class="empty">🔔 Koi notification nahi hai abhi.</div>`;
+       <span class="muted small">${new Date(n.created_at).toLocaleString('en-IN')}</span></div>`).join('')
+      :`<div class="empty">🔔<br><strong>No notifications yet</strong><br><span class="muted small">When people follow you, like or comment on your posts, you'll see it here.</span></div>`;
     // Dekhne par sirf read mark hota hai, delete/hide nahi — list waisi ki waisi rehti hai.
     const unread=list.filter(n=>!n.read);
     list.forEach(n=>n.read=true); save(); App.updateBadge();
@@ -908,7 +931,7 @@ Problem ho to:
     body:`Video upload ke steps:
 1) Neeche wale menu se "Create" tab kholo.
 2) "Choose file" se gallery se video select karo (URL nahi chalega, file hi lagegi).
-3) Title likho, phir "Upload karo" dabao. Progress bar dikhega.
+3) Title likho, phir "Upload" dabao. Progress bar dikhega.
 4) Upload ke baad video Home feed, Reels aur tumhare profile grid — teeno jagah dikhegi.
 
 Problem ho to:
@@ -919,7 +942,7 @@ Problem ho to:
   follow: { title:'➕ Follow help', keys:['follow','follower','following','unfollow'],
     body:`Follow karne ke steps:
 1) Upar 🔍 search me username likho — exact match sabse upar aayega.
-2) User ke saamne "Follow" button dabao, ya profile khol kar "Follow karo" dabao.
+2) User ke saamne "Follow" button dabao, ya profile khol kar "Follow" dabao.
 3) Follow hone par button "Following ✓" ho jayega. Dobara dabane se unfollow.
 4) Followers/Following count profile par dikhta hai.
 
@@ -929,30 +952,30 @@ Fayda: jise tum follow karte ho use direct message jata hai; bina follow kiye me
 1) Kisi ki profile par "💬 Message" dabao, ya Chat tab se purani chat kholo.
 2) Agar tumne use follow nahi kiya (aur usne bhi tumhe nahi), to pehla message seedha nahi jayega — "message request" me jayega.
 3) Dusra user Chat tab me request dekh kar Accept karega, tab message pahunchega. Decline kare to nahi jayega.
-4) Photo/video bhejne ke liye 📎 dabao, gallery se choose karo. Photo pehle edit screen par khulegi — filter, square crop, rotate, text laga sakte ho, phir "Edit karke bhejo".
+4) Photo/video bhejne ke liye 📎 dabao, gallery se choose karo. Photo pehle edit screen par khulegi — filter, square crop, rotate, text laga sakte ho, phir "Send edited photo".
 5) "View once / View twice" select karke bhejo to media utni baar dekhne ke baad expire ho jayega.
-6) Group ke liye Chat tab me "+ Group banao", naam likho, kam se kam 2 members choose karo.` },
+6) Group ke liye Chat tab me "+ Create group", naam likho, kam se kam 2 members choose karo.` },
   story: { title:'⭕ Story help', keys:['story','stories','status'],
     body:`Story lagane ke steps:
 1) Home tab par sabse pehle wale "+" circle (Add story) ko dabao.
 2) Gallery se photo ya video choose karo — preview khulega.
-3) Gaana lagana ho to "🎵 Add song" dabao, Music Hub se copyright-free gaana chuno aur "Use in story" dabao. Gaane ka naam + artist sticker story par dikhega. Ya pehle Music Hub se gaana chun kar bhi story laga sakte ho.
+3) Gaana lagana ho to "🎵 Add song" dabao, Music Hub se copyright-free gaana chuno aur "Story" dabao. Gaane ka naam + artist sticker story par dikhega. Ya pehle Music Hub se gaana chun kar bhi story laga sakte ho.
 4) "Add story" dabao. Story 24 ghante tak dikhegi, phir apne aap hat jayegi.
-5) Kisi ki story dekhne ke liye uske circle par tap karo; gaana apne aap bajega (na baje to "▶ Gaana chalao" dabao), 🔊 Mute button se band kar sakte ho. 🤍 Like se story like, "Agli →" se agli story.
+5) Kisi ki story dekhne ke liye uske circle par tap karo; gaana apne aap bajega (na baje to "▶ Play song" dabao), 🔊 Mute button se band kar sakte ho. 🤍 Like se story like, "Next →" se agli story.
 
 Problem ho to: photo max 15 MB, video max 100 MB rakho.` },
   settings: { title:'⚙️ Settings help', keys:['settings','logout','dp','bio','profile','qr','share','contact','support','email'],
     body:`Profile / Settings ke steps:
-• DP badalna: Account tab → "DP badlo" → gallery se photo.
+• DP badalna: Account tab → profile picture → gallery se photo.
 • Bio edit: Account tab → "Bio edit".
 • Profile share: "↗ Share" se link copy/share hoga; "▦ QR Code" se tumhara apna QR banta hai, download bhi kar sakte ho. Har account ka QR alag hota hai.
-• Logout: upar ⚙️ Settings → "Logout karo".
+• Logout: upar ⚙️ Settings → "Log out".
 • Koi badi problem ho to owner ko mail karo: notxrocky007@gmail.com
 • Settings me mode bhi dikhta hai — "Local Preview" matlab data sirf isi browser me hai; "Supabase connected" matlab permanent hai.` },
   caption: { title:'✍️ Caption / Hashtag help', keys:['caption','hashtag','tags','title likh'],
     body:`Caption help:
 1) Neeche "Caption + Hashtag Generator" me apne video ka topic likho, e.g. "travel vlog".
-2) "Caption banao" dabao — caption + hashtags ready milenge, copy karke post me laga do.
+2) "Generate caption" dabao — caption + hashtags ready milenge, copy karke post me laga do.
 3) Ye generator browser me hi chalta hai (local tool), iske liye AI setup nahi chahiye.
 Tip: topic 2-4 shabdon me saaf likho, hashtags utne hi sahi banenge.` }
 };
@@ -960,8 +983,8 @@ const Lyra = {
   greeted:false,
   status(){ const el=$('lyraStatus'); if(!el) return;
     el.textContent = CFG.AI_ENDPOINT
-      ? '✅ Lyra AI backend connected hai. Apni problem likho, main guide karti hu.'
-      : 'ℹ️ AI backend abhi setup nahi hai (owner ko config.js me AI_ENDPOINT bharna hai — README dekho). Tab tak main built-in support guide se step-by-step help karti hu — ye knowledge base hai, fake AI nahi.'; },
+      ? '✅ Lyra AI backend is connected. Describe your problem and I will guide you.'
+      : 'ℹ️ AI backend is not set up yet (the owner needs to add AI_ENDPOINT in config.js — see README). Until then I help from the built-in support guide — a knowledge base, not fake AI.'; },
   greet(){ this.status(); if(this.greeted) return; this.greeted=true;
     this.push('Namaste! Main Lyra hu, VYRO ki support assistant. 🙏\n'+
       'Account, video upload, follow, message request, story, settings ya caption — jis cheez me dikkat ho, upar wala button dabao ya apni problem likh do. Main step-by-step guide kar dungi.',false); },
@@ -1024,8 +1047,8 @@ const Lyra = {
     if(s.includes('call')) return 'Call karne ke liye dost ki chat kholo, upar 📞 audio ya 🎥 video icon dabao.';
     if(s.includes('song')||s.includes('gaana')||s.includes('music')) return 'Gaane ke liye Explore se Music page kholo, search karo, Reel ya Story me lagao. Sirf licensed gaane milte hain.';
     if(s.includes('sam')) return 'Sam VYRO ke creator hain, unka account @a8viiiiix hai, verified badge ke saath.';
-    if(s.includes('time')||s.includes('samay')) return 'Abhi time hai '+new Date().toLocaleTimeString('hi-IN');
-    if(s.includes('date')||s.includes('aaj')) return 'Aaj ki date hai '+new Date().toLocaleDateString('hi-IN');
+    if(s.includes('time')||s.includes('samay')) return 'Abhi time hai '+new Date().toLocaleTimeString('en-IN');
+    if(s.includes('date')||s.includes('aaj')) return 'Aaj ki date hai '+new Date().toLocaleDateString('en-IN');
     return `"${q}" — samajh gayi. Is par main ye kahungi: thoda aur detail batao to main sahi jawab dungi. VYRO ki dikkat ho to step-by-step guide kar dungi, caption/script/idea chahiye to topic likh do. ✦`; },
   mode(m){ this.greet();
     const hints={Brain:'Brain mode — koi bhi sawal puchho, samjha kar jawab dungi.',
@@ -1040,11 +1063,11 @@ const Lyra = {
   voiceOn:false,
   voiceChat(){ if(this.voiceOn){ this.voiceOn=false; speechSynthesis.cancel();
       $('lyraVoiceBtn').textContent='🎙 Start voice chat'; return; }
-    this.voiceOn=true; $('lyraVoiceBtn').textContent='⏹ Voice band karo';
+    this.voiceOn=true; $('lyraVoiceBtn').textContent='⏹ Stop voice chat';
     this.greet(); this.listen(); },
   listen(){ if(!this.voiceOn) return;
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR){ toast('Is browser me voice nahi hai.'); this.voiceOn=false; return; }
+    if(!SR){ toast('Voice is not supported in this browser.'); this.voiceOn=false; return; }
     const orb=$('lyraOrb'); if(orb) orb.classList.add('listening');
     const r=new SR(); r.lang='hi-IN'; r.interimResults=false;
     r.onresult=async e=>{ if(orb) orb.classList.remove('listening');
@@ -1055,11 +1078,11 @@ const Lyra = {
     r.onend=()=>{ if(orb) orb.classList.remove('listening'); };
     try{ r.start(); }catch(e){} },
   voiceIn(){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR) return toast('Is browser me voice typing nahi hai.');
+    if(!SR) return toast('Voice typing is not supported in this browser.');
     const r=new SR(); r.lang='hi-IN';
     r.onresult=e=>{ $('lyraInput').value=e.results[0][0].transcript; this.send(); };
-    r.onerror=()=>toast('Voice sunai nahi di, dobara try karo.');
-    r.start(); toast('🎙 Bolo…'); },
+    r.onerror=()=>toast('Could not hear you. Try again.');
+    r.start(); toast('🎙 Speak now…'); },
   speakLast(loop){ const msgs=$('lyraMessages').querySelectorAll('.msg:not(.me)');
     const last=msgs[msgs.length-1]; if(!last||!window.speechSynthesis) return;
     const u=new SpeechSynthesisUtterance(last.textContent.replace('✦ Lyra — Support',''));
@@ -1069,18 +1092,18 @@ const Lyra = {
     if(hv) u.voice=hv;
     if(loop&&this.voiceOn) u.onend=()=>this.listen();
     speechSynthesis.cancel(); speechSynthesis.speak(u); },
-  caption(){ const topic=($('captionTopic').value||'').trim()||'naya video';
+  caption(){ const topic=($('captionTopic').value||'').trim()||'new video';
     const words=topic.toLowerCase().replace(/[^a-z0-9\s]/g,'').split(/\s+/).filter(Boolean);
     const tags=[...new Set([...words.map(w=>'#'+w),'#SamSocialStudio','#a8viiiiix','#reels','#viral','#trending'])].join(' ');
     $('captionOut').textContent=
-      `${topic} 🔥\nPoora dekho, end me sabse best hai!\nFollow karo @a8viiiiix roz naye videos ke liye.\n\n${tags}`; }
+      `${topic} 🔥\nWatch till the end — the best part is last!\nFollow @a8viiiiix for new videos every day.\n\n${tags}`; }
 };
 
 /* ================= OWNER PANEL ================= */
 const Owner = { render(){
     $('settingsMode').textContent = sb
-      ? 'Mode: Supabase connected — data permanent hai.'
-      : 'Mode: Local Preview — data sirf isi browser me hai, permanent nahi. Supabase setup ke liye README dekho.';
+      ? 'Mode: Supabase connected — data is permanent.'
+      : 'Mode: Local Preview — data stays in this browser only, not permanent. See README for Supabase setup.';
     const box=$('ownerPanel'); const m=me();
     if(!isOwnerUser(m)){ box.innerHTML=''; return; } // Sirf owner Sam ko
     box.innerHTML=`<div class="upload-card"><h3>👑 Owner Control Panel</h3>
@@ -1091,25 +1114,25 @@ const Owner = { render(){
         <td>${isOwnerUser(u)?'<span class="muted small">Owner</span>':
           `<button class="btn btn-small ${u.banned?'btn-gold':'btn-danger'}" onclick="Owner.toggleBan('${u.id}')">${u.banned?'Unban':'Ban'}</button>`}</td></tr>`).join('')}
       </table>
-      <h4>Videos manage karo</h4>
+      <h4>Manage videos</h4>
       ${DB.videos.length?DB.videos.map(v=>`<div class="row-between"><span>${esc(v.title)} <span class="muted small">@${esc((userById(v.user_id)||{}).username||'')}</span></span>
         <button class="btn btn-small btn-danger" onclick="Owner.deleteVideo('${v.id}')">Delete</button></div>`).join('')
-        :'<p class="muted small">Koi video nahi.</p>'}
-      <h4>Stories manage karo</h4>
+        :'<p class="muted small">No videos.</p>'}
+      <h4>Manage stories</h4>
       ${DB.stories.length?DB.stories.map(s=>`<div class="row-between"><span>Story <span class="muted small">@${esc((userById(s.user_id)||{}).username||'')}</span></span>
         <button class="btn btn-small btn-danger" onclick="Owner.deleteStory('${s.id}')">Delete</button></div>`).join('')
-        :'<p class="muted small">Koi story nahi.</p>'}
+        :'<p class="muted small">No stories.</p>'}
       </div>`; },
   async toggleBan(id){ const u=userById(id); if(!u||isOwnerUser(u)) return;
     u.banned=!u.banned; save();
     if(sb) sb.from('profiles').update({banned:u.banned}).eq('id',id).then(()=>{});
-    toast('@'+u.username+(u.banned?' ban ho gaya 🚫':' unban ho gaya ✅')); this.render(); },
+    toast('@'+u.username+(u.banned?' banned 🚫':' unbanned ✅')); this.render(); },
   async deleteVideo(id){ DB.videos=DB.videos.filter(v=>v.id!==id); save();
     if(sb) sb.from('videos').delete().eq('id',id).then(()=>{});
-    toast('Video delete ho gayi.'); this.render(); },
+    toast('Video deleted.'); this.render(); },
   async deleteStory(id){ DB.stories=DB.stories.filter(s=>s.id!==id); save();
     if(sb) sb.from('stories').delete().eq('id',id).then(()=>{});
-    toast('Story delete ho gayi.'); this.render(); }
+    toast('Story deleted.'); this.render(); }
 };
 
 
@@ -1134,67 +1157,67 @@ const Explore={ render(){ const el=$('exploreBox'); if(!el) return;
       v.media_type==='photo'||v.media_type==='carousel'
       ?`<img loading="lazy" src="${esc((v.images||[v.url])[0])}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px" alt="">`
       :`<video src="${esc(v.url)}" preload="metadata" muted playsinline></video>`).join('')}</div>`
-      :`<div class="empty">Explore khaali hai — pehli post Create tab se karo!</div>`; },350); } };
-const Posts={ async createPhoto(){ try{ if(!me()) return toast('Pehle login karo.');
-    const files=[...$('photoFiles').files]; if(!files.length) return toast('Gallery se photo choose karo.');
-    if(files.length>10) return toast('Carousel me max 10 photo.');
+      :`<div class="empty">Explore is empty — share the first post from the Create tab!</div>`; },350); } };
+const Posts={ async createPhoto(){ try{ if(!me()) return toast('Log in first.');
+    const files=[...$('photoFiles').files]; if(!files.length) return toast('Choose a photo from your gallery.');
+    if(files.length>10) return toast('Max 10 photos in a carousel.');
     for(const f of files){ const e=validateFile(f,'image'); if(e) return toast(e); }
     const images=[]; for(const f of files) images.push(await fileToDataURL(f));
     const title=$('videoTitle').value.trim()||'Photo post';
     DB.videos.push({id:uid(),user_id:me().id,title,url:images[0],images,
       media_type:images.length>1?'carousel':'photo',created_at:Date.now()});
-    save(); $('photoFiles').value=''; Videos.render(); toast(images.length>1?'Carousel post ho gaya!':'Photo post ho gaya!');
-  }catch(e){ toast('Post fail: '+e.message); } } };
+    save(); $('photoFiles').value=''; Videos.render(); toast(images.length>1?'Carousel posted!':'Photo posted!');
+  }catch(e){ toast('Post failed: '+e.message); } } };
 const VideoEditor={ // Web par asal possible preview-level editing; export ke liye backend/ffmpeg chahiye
   trim(){ const v=document.querySelector('#view-videos video, .reel video');
     const a=prompt('Trim start (second):','0'), b=prompt('Trim end (second):','15');
     if(a===null||b===null) return;
-    toast(`Trim set: ${a}s → ${b}s. Final export ke liye backend processing (ffmpeg) lagega — README dependency dekho.`); },
-  speed(){ const sp=prompt('Speed likho: 0.5 / 1 / 1.5 / 2','1.5'); if(!sp) return;
+    toast(`Trim set: ${a}s → ${b}s. Final export needs backend processing (ffmpeg) — see README.`); },
+  speed(){ const sp=prompt('Enter speed: 0.5 / 1 / 1.5 / 2','1.5'); if(!sp) return;
     document.querySelectorAll('video').forEach(v=>v.playbackRate=parseFloat(sp)||1);
-    toast('Preview speed '+sp+'x ho gayi ⏩'); },
-  text(){ toast('Text overlay: photo editor me text asal lagta hai. Video par text burn karne ke liye backend ffmpeg processing lagegi (README).'); } };
+    toast('Preview speed set to '+sp+'x ⏩'); },
+  text(){ toast('Text overlay: text works in the photo editor. Burning text into video needs backend ffmpeg processing (README).'); } };
 /* Stories extras */
 Stories.react=function(emoji){ const s=this.list[this.idx]; if(!s||!me()) return;
-  notify(s.user_id,'@'+me().username+' ne tumhari story par '+emoji+' react kiya'); toast('Reaction bhej diya '+emoji); };
+  notify(s.user_id,'@'+me().username+' reacted '+emoji+' to your story'); toast('Reaction sent '+emoji); };
 Stories.reply=function(){ const t=$('storyReply').value.trim(); const s=this.list[this.idx];
-  if(!t||!s) return; notify(s.user_id,'@'+me().username+' ka story reply: "'+t.slice(0,80)+'"');
-  $('storyReply').value=''; toast('Story reply bhej diya 💬'); };
+  if(!t||!s) return; notify(s.user_id,'@'+me().username+' replied to your story: "'+t.slice(0,80)+'"');
+  $('storyReply').value=''; toast('Story reply sent 💬'); };
 Stories.poll=function(){ const s=this.list[this.idx]; if(!s) return;
-  const ans=confirm('Poll: Haan ke liye OK, Nahi ke liye Cancel dabao');
+  const ans=confirm('Poll: tap OK for Yes, Cancel for No');
   (DB.pollVotes=DB.pollVotes||[]).push({story_id:s.id,user_id:me().id,answer:ans?'yes':'no'}); save();
-  notify(s.user_id,'@'+me().username+' ne tumhare poll me vote diya 📊'); toast('Vote ho gaya 📊'); };
+  notify(s.user_id,'@'+me().username+' voted in your poll 📊'); toast('Vote recorded 📊'); };
 Stories.question=function(){ const s=this.list[this.idx]; if(!s) return;
-  const a=prompt('Question ka jawab likho:'); if(!a) return;
-  notify(s.user_id,'@'+me().username+' ka question jawab: "'+a.slice(0,80)+'"'); toast('Jawab bhej diya ❓'); };
+  const a=prompt('Write your answer:'); if(!a) return;
+  notify(s.user_id,'@'+me().username+' answered your question: "'+a.slice(0,80)+'"'); toast('Answer sent ❓'); };
 /* Chat extras */
 Chat.reactMsg=function(id){ const m=DB.messages.find(x=>x.id===id); if(m){m.reaction='❤️';save();this.renderThread();} };
 Chat.replyMsg=function(id){ const m=DB.messages.find(x=>x.id===id);
   $('chatInput').value='↩ "'+(m.body||'media').slice(0,40)+'" — '; $('chatInput').focus(); };
 Chat.forwardMsg=function(id){ const m=DB.messages.find(x=>x.id===id); if(!m) return;
-  const target=prompt('Kis username ko forward karna hai?'); if(!target) return;
-  const u=userByUsername(target.replace('@','')); if(!u) return toast('Aisa user nahi mila.');
+  const target=prompt('Forward to which username?'); if(!target) return;
+  const u=userByUsername(target.replace('@','')); if(!u) return toast('User not found.');
   let c=DB.conversations.find(x=>!x.is_group&&x.member_ids.includes(me().id)&&x.member_ids.includes(u.id));
   if(!c){c={id:uid(),is_group:false,name:'',member_ids:[me().id,u.id]};DB.conversations.push(c);}
   DB.messages.push({id:uid(),conversation_id:c.id,sender_id:me().id,body:m.body||'',media_url:m.media_url||null,media_type:m.media_type||null,view_limit:0,seen_by:[],created_at:Date.now()});
-  save(); toast('@'+u.username+' ko forward ho gaya ↪'); };
+  save(); toast('Forwarded to @'+u.username+' ↪'); };
 Chat.playVoice=function(btn,url){ if(this._va&&!this._va.paused){ this._va.pause(); btn.textContent='▶'; return; }
   this._va=new Audio(url); this._va.play(); btn.textContent='⏸';
   this._va.onended=()=>btn.textContent='▶'; };
 Chat.deleteMsg=async function(id){ DB.messages=DB.messages.filter(x=>String(x.id)!==String(id)); save(); this.renderThread();
   if(sb) try{ await sb.from('messages').delete().eq('id',id); }catch(e){}
-  toast('Message unsend ho gaya.'); };
+  toast('Message unsent.'); };
 Chat.reportMsg=function(id){ (DB.reports=DB.reports||[]).push({id:uid(),message_id:id,by:me().id,reason:'chat report',created_at:Date.now()});
-  save(); toast('Report owner ko bhej di 🚩'); };
+  save(); toast('Report sent to the owner 🚩'); };
 Chat.searchMsgs=function(q){ return DB.messages.filter(m=>(m.body||'').toLowerCase().includes(String(q).toLowerCase())); };
 Chat.copyMsg=function(id){ const m=DB.messages.find(x=>x.id===id);
-  if(m&&navigator.clipboard) navigator.clipboard.writeText(m.body||''); toast('Copy ho gaya 📋'); };
+  if(m&&navigator.clipboard) navigator.clipboard.writeText(m.body||''); toast('Copied 📋'); };
 Chat.editMsg=function(id){ const m=DB.messages.find(x=>x.id===id); if(!m) return;
-  const t=prompt('Message edit karo:',m.body||''); if(t===null) return;
+  const t=prompt('Edit message:',m.body||''); if(t===null) return;
   m.body=t; save(); this.renderThread();
   if(sb) sb.from('messages').update({body:t}).eq('id',id).then(()=>{}); };
 Chat.pinMsg=function(id){ const m=DB.messages.find(x=>x.id===id); if(!m) return;
-  m.pinned=!m.pinned; save(); this.renderThread(); toast(m.pinned?'Pin ho gaya 📌':'Pin hat gaya.'); };
+  m.pinned=!m.pinned; save(); this.renderThread(); toast(m.pinned?'Message pinned 📌':'Message unpinned.'); };
 Chat.sendEmoji=function(e){ const conv=DB.conversations.find(c=>c.id===this.activeId);
   if(conv) this.deliver(conv,{body:e,view_limit:0}); };
 Chat.quick=function(t){ const conv=DB.conversations.find(c=>c.id===this.activeId);
@@ -1207,13 +1230,13 @@ Chat.voiceNote=async function(){ const conv=DB.conversations.find(c=>c.id===this
       const blob=new Blob(chunks,{type:'audio/webm'});
       const url=await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(blob); });
       this.deliver(conv,{body:'🎙 Voice message',media_url:url,media_type:'audio',view_limit:0}); };
-    rec.start(); toast('🎙 Recording… 5 second me bhej dunga.');
+    rec.start(); toast('🎙 Recording… sending in 5 seconds.');
     setTimeout(()=>rec.state!=='inactive'&&rec.stop(),5000);
-  }catch(e){ toast('Mic permission nahi mili.'); } };
+  }catch(e){ toast('Microphone permission denied.'); } };
 /* Lyra creative tools — endpoint ho to AI, warna labeled local templates */
 Lyra.creative=async function(kind){ this.greet();
-  const topic=prompt({ideas:'Kis topic par content ideas chahiye?',script:'Reel kis topic par hai?',
-    subtitles:'Subtitle kis language me chahiye?',translation:'Kya translate karna hai? Text likho:'}[kind]||'Topic likho:');
+  const topic=prompt({ideas:'What topic do you want content ideas for?',script:'What is the reel about?',
+    subtitles:'Which language do you want subtitles in?',translation:'What should I translate? Enter the text:'}[kind]||'Enter a topic:');
   if(!topic) return; this.push(topic,true);
   if(CFG.AI_ENDPOINT){ $('lyraInput').value=kind+': '+topic; return this.send(); }
   const local={
@@ -1245,15 +1268,15 @@ const Dashboard={ render(){ const m=me(); if(!m) return;
     ctx.fillText(labels[i],x+28,222); ctx.fillText(String(v),x+28,190-h); }); } };
 /* External-dependency features — UI entry + saaf dependency, fake working claim nahi */
 const More={ render(){ $('moreBox').innerHTML=[
-  ['🎙️ Live','Live streaming ke liye streaming service lagegi (Mux / Cloudflare Stream / LiveKit). Setup steps README me hain. Bina uske live start nahi hoga — fake live nahi dikhayenge.'],
-  ['📞 Voice / Video Calling','LiveKit Cloud joda gaya hai (free Build plan: 5,000 participant-min/month, hard cap — surprise bill nahi). Chat khol kar 📞/🎥 dabao. Account + token setup README me hai; setup na ho to call button saaf message dega, fake call nahi.'],
-  ['👥 Communities / Broadcast / Notes','Communities, broadcast channel, polls aur notes ka data schema ready hai (supabase/schema.sql). Supabase setup ke baad ye asal chalenge; local preview me sirf entry hai.'],
-  ['🔐 Facebook Login','Facebook login ke liye Meta app + Supabase me Facebook provider setup lagega (README exact steps). Google + username/password pehle se ready hain.']
+  ['🎙️ Live','Live streaming needs a streaming service (Mux / Cloudflare Stream / LiveKit). Setup steps are in the README. Without it, live cannot start — we will not show a fake live.'],
+  ['📞 Voice / Video Calling','LiveKit Cloud is connected (free Build plan: 5,000 participant-min/month, hard cap — no surprise bill). Open a chat and tap 📞/🎥. Account + token setup is in the README; without setup the call button shows a clear message, never a fake call.'],
+  ['👥 Communities / Broadcast / Notes','The data schema for communities, broadcast channels, polls and notes is ready (supabase/schema.sql). They will work fully after Supabase setup; local preview only has the entry.'],
+  ['🔐 Facebook Login','Facebook login needs a Meta app + Facebook provider setup in Supabase (exact steps in README). Google + username/password are already ready.']
  ].map(([t,d])=>`<div class="upload-card dep-card"><h3>${t}</h3><p class="muted">${d}</p>
-   <button class="btn btn-ghost btn-small" onclick="toast('Ye feature external setup ke baad chalega — README me exact steps hain.')">Setup kaise karein?</button></div>`).join('')
+   <button class="btn btn-ghost btn-small" onclick="toast('This feature works after external setup — exact steps are in the README.')">How to set up?</button></div>`).join('')
   + `<div class="upload-card"><h3>🎵 Music Hub</h3>
-     <p class="muted">Jamendo, Openverse, Internet Archive, Pixabay aur Free Music Archive — sirf licensed/CC gaane, license aur credit ke saath.</p>
-     <button class="btn btn-gold btn-small" onclick="App.go('music')">Music Hub kholo</button></div>`; } };
+     <p class="muted">Jamendo, Openverse, Internet Archive, Pixabay and Free Music Archive — only licensed/CC songs, with license and credit.</p>
+     <button class="btn btn-gold btn-small" onclick="App.go('music')">Open Music Hub</button></div>`; } };
 
 /* ================= MUSIC HUB =================
    Sirf licensed / Creative Commons sources. Copyright wala gaana embed nahi hota.
@@ -1279,7 +1302,7 @@ const Music = {
     if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); },
   async fromJamendo(q){
     const id=(CFG.JAMENDO_CLIENT_ID||'').trim();
-    if(!id) return {setup:'Jamendo setup baki hai: devportal.jamendo.com par free account + app banao, client_id config.js me JAMENDO_CLIENT_ID me bharo.'};
+    if(!id) return {setup:'Jamendo setup pending: create a free account + app at devportal.jamendo.com and put the client_id in config.js as JAMENDO_CLIENT_ID.'};
     const p=new URLSearchParams({client_id:id,format:'json',limit:'100',audioformat:'mp32',
       imagesize:'200',order:q?'relevance':'popularity_month'});
     if(q) p.set('search',q);
@@ -1296,7 +1319,7 @@ const Music = {
     const headers={}; const cid=(CFG.OPENVERSE_CLIENT_ID||'').trim();
     if(cid) headers['Authorization']='Bearer '+cid;
     const r=await fetch('https://api.openverse.org/v1/audio/?'+p,{headers});
-    if(r.status===429) throw new Error('Openverse free limit khatam (200/day bina key). Kal try karo ya client register karo.');
+    if(r.status===429) throw new Error('Openverse free limit reached (200/day without a key). Try tomorrow or register a client.');
     if(!r.ok) throw new Error('Openverse HTTP '+r.status);
     const d=await r.json();
     return {tracks:(d.results||[])
@@ -1347,9 +1370,9 @@ const Music = {
       jamendo:()=>this.fromJamendo(q), openverse:()=>this.fromOpenverse(q),
       archive:()=>this.fromArchive(q),
       pixabay:()=>Promise.resolve(this.fromManual(CFG.PIXABAY_TRACKS,'Pixabay',
-        'Pixabay ka audio API nahi hai. pixabay.com/music se track download karke apne storage par host karo, phir config.js ke PIXABAY_TRACKS me add karo.',q)),
+        'Pixabay has no audio API. Download a track from pixabay.com/music, host it on your storage, then add it to PIXABAY_TRACKS in config.js.',q)),
       fma:()=>Promise.resolve(this.fromManual(CFG.FMA_TRACKS,'Free Music Archive',
-        'Free Music Archive ka API nahi hai. CC BY/CC0 track download karke apne storage par host karo, phir config.js ke FMA_TRACKS me credit ke saath add karo.',q))
+        'Free Music Archive has no API. Download a CC BY/CC0 track, host it on your storage, then add it to FMA_TRACKS in config.js with credit.',q))
     };
     const wanted=this.source==='all' ? ['jamendo'] : [this.source];
     let tracks=[], anyFail=false;
@@ -1367,7 +1390,7 @@ const Music = {
     this.tracks.forEach(t=>{ t.title=decodeEntities(t.title); t.artist=decodeEntities(t.artist); });
     this.loading=false;
     status.textContent=(!this.tracks.length && anyFail && this.source!=='saved')
-      ? 'Abhi gaane load nahi ho paye — net check karke thodi der baad phir try karo.' : '';
+      ? 'Songs could not load right now — check your connection and try again in a bit.' : '';
     this.renderList();
   },
   render(){
@@ -1387,8 +1410,8 @@ const Music = {
     const el=$('musicList'); if(!el) return;
     if(!this.tracks.length){
       el.innerHTML=`<div class="empty">🎵 ${this.source==='saved'
-        ? 'Koi saved audio nahi hai. Kisi gaane par Save dabao.'
-        : 'Is search par licensed gaana nahi mila. Dusra word try karo ya source badlo.'}</div>`;
+        ? 'No saved audio yet. Tap Save on a song.'
+        : 'No licensed song found for this search. Try another word or source.'}</div>`;
       return; }
     el.innerHTML=this.tracks.map((t,i)=>`<div class="song-row" onclick="Music.preview(${i})">
       ${t.image?`<img class="song-thumb" src="${esc(t.image)}" alt="" loading="lazy">`:'<div class="song-thumb song-note">🎵</div>'}
@@ -1405,7 +1428,7 @@ const Music = {
   preview(i){ const t=this.tracks[i]; if(!t) return; this.nowPlaying=i;
     const p=$('musicPlayer'); p.src=t.audio_url; p.classList.remove('hidden');
     p.onended=()=>this.next();
-    p.play().catch(()=>toast('Preview play nahi hua — network ya format dikkat hai.'));
+    p.play().catch(()=>toast('Preview could not play — network or format problem.'));
     const mp=$('miniPlayer'); if(mp){ mp.classList.remove('hidden');
       $('miniTitle').textContent='🎵 '+t.title+' — '+t.artist; $('miniPlay').textContent='⏸'; }
     toast('▶ '+t.title+' — '+t.artist); },
@@ -1415,29 +1438,29 @@ const Music = {
   next(){ if(this.tracks.length) this.preview((this.nowPlaying+1)%this.tracks.length); },
   prev(){ if(this.tracks.length) this.preview((this.nowPlaying-1+this.tracks.length)%this.tracks.length); },
   shuffle(){ if(this.tracks.length) this.preview(Math.floor(Math.random()*this.tracks.length)); },
-  toggleSave(i){ const t=this.tracks[i]; if(!t||!me()) return toast('Pehle login karo.');
+  toggleSave(i){ const t=this.tracks[i]; if(!t||!me()) return toast('Log in first.');
     const idx=DB.savedAudio.findIndex(s=>s.track.id===t.id && s.user_id===me().id);
-    if(idx>=0){ DB.savedAudio.splice(idx,1); toast('Saved se hataya.'); }
-    else { DB.savedAudio.unshift({user_id:me().id,track:t,saved_at:Date.now()}); toast('Audio save ho gaya 🔖'); }
+    if(idx>=0){ DB.savedAudio.splice(idx,1); toast('Removed from saved.'); }
+    else { DB.savedAudio.unshift({user_id:me().id,track:t,saved_at:Date.now()}); toast('Audio saved 🔖'); }
     save(); if(this.source==='saved') this.load(); else this.renderList(); },
   useInReel(i){ const t=this.tracks[i]; if(!t) return;
     DB.selectedAudio={...t, credit:this.credit(t)}; save();
-    toast('🎵 Reel ke liye chuna: '+t.title+' — caption me credit jayega.');
+    toast('🎵 Selected for your reel: '+t.title+' — credit will go in the caption.');
     App.go('videos'); },
   useInStory(i){ const t=this.tracks[i]; if(!t) return;
     DB.storyAudio={...t, credit:this.credit(t)}; save();
     const p=$('musicPlayer'); if(p) p.pause();
     if(Stories.pending){ App.go('home'); Stories.renderComposer();
-      toast('🎵 Gaana story par lag gaya — ab "Add story" dabao.'); }
+      toast('🎵 Song added to your story — now tap "Your story".'); }
     else { App.go('home');
-      toast('🎵 Gaana chuna: '+t.title+' — ab pic/video chuno, story par lagega.');
+      toast('🎵 Song selected: '+t.title+' — now choose a photo/video for your story.');
       document.getElementById('storyFile').click(); } },
   clearSelected(){ DB.selectedAudio=null; save(); this.renderSelected(); },
   renderSelected(){ const box=$('selectedAudioBox'); if(!box) return;
     const t=DB.selectedAudio;
     box.innerHTML=t?`<div class="upload-card"><strong>🎵 Reel audio:</strong> ${esc(t.title)} — ${esc(t.artist)}
-      <p class="muted small">${esc(t.license)} • Credit caption me rakho: ${esc(t.credit||this.credit(t))}</p>
-      <button class="btn btn-small btn-ghost" onclick="Music.clearSelected()">Hatado</button></div>`:''; }
+      <p class="muted small">${esc(t.license)} • Keep this credit in your caption: ${esc(t.credit||this.credit(t))}</p>
+      <button class="btn btn-small btn-ghost" onclick="Music.clearSelected()">Remove</button></div>`:''; }
 };
 
 /* ================= CALLING (LiveKit Cloud) =================
@@ -1450,9 +1473,9 @@ const Calls = {
   muted:false, camOn:true, incoming:null, signalChannel:null, ringTimeout:null,
   configured(){ return !!((CFG.LIVEKIT_URL||'').trim() && (CFG.LIVEKIT_TOKEN_ENDPOINT||'').trim()
     && window.LivekitClient); },
-  setupMsg(){ return 'Calling setup baki hai: LiveKit Cloud par free project banao, '
-    + 'Supabase Edge Function (livekit-token) deploy karo, phir config.js me '
-    + 'LIVEKIT_URL + LIVEKIT_TOKEN_ENDPOINT bharo. Exact steps README me hain.'; },
+  setupMsg(){ return 'Calling setup is pending: create a free LiveKit Cloud project, '
+    + 'deploy the Supabase Edge Function (livekit-token), then add '
+    + 'LIVEKIT_URL + LIVEKIT_TOKEN_ENDPOINT in config.js. Exact steps are in the README.'; },
   roomName(convId){ return 'vyro-' + String(convId).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,48); },
   fmtDur(sec){ sec=Math.max(0,Math.round(sec||0));
     return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); },
@@ -1466,8 +1489,8 @@ const Calls = {
       <p class="muted small">${h.direction==='incoming'?'Incoming':h.direction==='missed'?'Missed':'Outgoing'}
       • ${h.kind==='video'?'Video':'Audio'} • ${esc(h.status||'')}
       ${h.duration_sec?'• '+this.fmtDur(h.duration_sec):''}
-      • ${new Date(h.at).toLocaleString('hi-IN')}</p></div></div>`).join('')
-      :`<div class="empty">📞 Abhi koi call nahi hui. Chat khol kar 📞 ya 🎥 dabao.</div>`; },
+      • ${new Date(h.at).toLocaleString('en-IN')}</p></div></div>`).join('')
+      :`<div class="empty">📞 No calls yet. Open a chat and tap 📞 or 🎥.</div>`; },
   /* ---- Signaling (incoming ringing) ---- */
   initSignaling(){ if(!sb||!me()||this.signalChannel) return;
     try{ const ch=sb.channel('vyro-call-'+me().username.toLowerCase());
@@ -1486,7 +1509,7 @@ const Calls = {
       if(this.room){ this.sendSignal(p.fromUsername,{type:'busy',to:p.fromUsername}); return; }
       this.incoming=p;
       $('incomingTitle').textContent='@'+p.fromUsername;
-      $('incomingSub').textContent=(p.kind==='video'?'🎥 Video':'📞 Audio')+' call aa rahi hai…';
+      $('incomingSub').textContent='Incoming '+(p.kind==='video'?'🎥 video':'📞 audio')+' call…';
       $('incomingAvatar').textContent=(p.fromUsername||'?')[0].toUpperCase();
       $('incomingCall').classList.remove('hidden');
       try{ this._ring=new Audio('https://cdn.pixabay.com/audio/2022/03/10/audio_2c8a73497c.mp3');
@@ -1502,17 +1525,17 @@ const Calls = {
       this.logHistory({user_id:me().id,peer:'@'+p.fromUsername,kind:this.incoming.kind,
         direction:'missed',status:'Missed',duration_sec:0});
       this.incoming=null; $('incomingCall').classList.add('hidden');
-      toast('Call cancel ho gayi.'); }
+      toast('Call cancelled.'); }
     if((p.type==='decline'||p.type==='busy') && this.room && !this.startedAt){
-      toast(p.type==='busy'?'Dusra user dusri call par hai.':'Call decline kar di gayi.');
+      toast(p.type==='busy'?'The other user is on another call.':'Call declined.');
       this.end(p.type==='busy'?'Busy':'Declined'); }
   },
   /* ---- Call start / accept / decline ---- */
-  async start(kind){ if(!me()) return toast('Pehle login karo.');
+  async start(kind){ if(!me()) return toast('Log in first.');
     const conv=DB.conversations.find(c=>c.id===Chat.activeId);
-    if(!conv) return toast('Pehle kisi ki chat kholo, phir call karo.');
+    if(!conv) return toast('Open a chat first, then call.');
     if(!this.configured()){ toast(this.setupMsg()); return; }
-    if(this.room) return toast('Ek call pehle se chal rahi hai.');
+    if(this.room) return toast('A call is already in progress.');
     this.kind=kind; this.convId=conv.id; this.peerLabel=Chat.convTitle(conv);
     // Dusre ko ringing bhejo (group me sab members ko)
     const others=conv.member_ids.filter(id=>id!==me().id)
@@ -1533,7 +1556,7 @@ const Calls = {
     this.sendSignal(p.fromUsername,{type:'decline',to:p.fromUsername,fromUsername:me().username});
     this.logHistory({user_id:me().id,peer:'@'+p.fromUsername,kind:p.kind,
       direction:'incoming',status:'Declined',duration_sec:0});
-    toast('Call decline kar di.'); },
+    toast('Call declined.'); },
   async fetchToken(room){ const headers={'Content-Type':'application/json'};
     if(CFG.SUPABASE_ANON_KEY) headers['apikey']=CFG.SUPABASE_ANON_KEY;
     try{ if(sb){ const {data}=await sb.auth.getSession();
@@ -1541,13 +1564,13 @@ const Calls = {
     const r=await fetch(CFG.LIVEKIT_TOKEN_ENDPOINT,{method:'POST',headers,
       body:JSON.stringify({room,identity:me().username,name:me().name||me().username})});
     if(!r.ok) throw new Error('Token server HTTP '+r.status);
-    const d=await r.json(); if(!d.token) throw new Error('Token nahi mila');
+    const d=await r.json(); if(!d.token) throw new Error('Token not received');
     return d.token; },
   async join(roomName,kind,direction){
     const LK=window.LivekitClient;
     this.direction=direction; this.startedAt=0; this.muted=false; this.camOn=(kind==='video');
     $('callTitle').textContent=(kind==='video'?'🎥 ':'📞 ')+this.peerLabel;
-    $('callStatus').textContent='Connect ho raha hai…';
+    $('callStatus').textContent='Connecting…';
     $('remoteGrid').innerHTML=''; $('localPreview').innerHTML='';
     $('callWait').classList.remove('hidden');
     $('callScreen').classList.remove('hidden'); this.syncButtons();
@@ -1576,18 +1599,18 @@ const Calls = {
       this.updateStatus();
       // 45 sec me koi na aaye to outgoing call band + history
       if(direction==='outgoing') setTimeout(()=>{
-        if(this.room===room && !this.startedAt){ toast('Koi join nahi hua — call band.');
+        if(this.room===room && !this.startedAt){ toast('No one joined — call ended.');
           this.end('No answer'); } },45000);
     }catch(e){ console.error(e);
-      toast('Call connect nahi hui: '+e.message+' (LiveKit/token setup check karo)');
+      toast('Call could not connect: '+e.message+' (check LiveKit/token setup)');
       this.finish('Failed'); } },
   markConnected(){ if(!this.startedAt){ this.startedAt=Date.now();
       this.timer=setInterval(()=>this.updateStatus(),1000); } },
   updateStatus(){ if(!this.room) return;
     const n=this.room.numParticipants||(1+this.room.remoteParticipants.size);
     $('callStatus').textContent=this.startedAt
-      ? this.fmtDur((Date.now()-this.startedAt)/1000)+' • '+n+' log call par'
-      : 'Ringing… dusre ke join ka wait karo'; },
+      ? this.fmtDur((Date.now()-this.startedAt)/1000)+' • '+n+' people on the call'
+      : 'Ringing… waiting for them to join'; },
   syncButtons(){ $('muteBtn').textContent=this.muted?'🔇':'🎙️';
     $('muteBtn').classList.toggle('off',this.muted);
     $('camBtn').textContent=this.camOn?'🎥':'🚫';
@@ -1595,8 +1618,8 @@ const Calls = {
   async toggleMute(){ if(!this.room) return;
     try{ this.muted=!this.muted;
       await this.room.localParticipant.setMicrophoneEnabled(!this.muted);
-      this.syncButtons(); toast(this.muted?'Mute ho gaya 🔇':'Mic on 🎙️');
-    }catch(e){ toast('Mic badal nahi paya: '+e.message); } },
+      this.syncButtons(); toast(this.muted?'Muted 🔇':'Mic on 🎙️');
+    }catch(e){ toast('Could not change mic: '+e.message); } },
   async toggleCamera(){ if(!this.room) return;
     try{ this.camOn=!this.camOn;
       const pub=await this.room.localParticipant.setCameraEnabled(this.camOn);
@@ -1604,7 +1627,7 @@ const Calls = {
       if(this.camOn&&pub&&pub.track){ const el=pub.track.attach(); el.muted=true;
         el.className='local-video'; $('localPreview').appendChild(el); }
       this.syncButtons(); toast(this.camOn?'Camera on 🎥':'Camera off');
-    }catch(e){ toast('Camera badal nahi paya: '+e.message); } },
+    }catch(e){ toast('Could not change camera: '+e.message); } },
   end(status){ // caller cancel kare to dusre ki ringing bhi band ho
     if(this.direction==='outgoing' && !this.startedAt && this.convId){
       const conv=DB.conversations.find(c=>c.id===this.convId);
@@ -1648,13 +1671,13 @@ window.Calls=Calls;
   }catch(e){ console.error(e);
     const sp=$('splash'); if(sp) sp.classList.add('hide');
     if($('appView').classList.contains('hidden')) $('authView').classList.remove('hidden');
-    toast('App load me dikkat: '+e.message); }
+    toast('App failed to load: '+e.message); }
 })();
 history.pushState({vyro:1},'');
 window.addEventListener('popstate',()=>{ history.pushState({vyro:1},'');
   if(typeof Nav!=='undefined') Nav.go('home'); });
 setInterval(async()=>{ try{ if(sb&&me()) await sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',me().id); }catch(e){} },30000);
-Stories.archive=function(){ const mine=DB.stories.filter(s=>s.user_id===me().id); toast(mine.length?mine.length+' purani story hai':'Purani story nahi hai'); };
+Stories.archive=function(){ const mine=DB.stories.filter(s=>s.user_id===me().id); toast(mine.length?mine.length+' archived stories':'No archived stories'); };
 
 Chat.showRequests=function(){ const el=document.getElementById('chatRequests'); if(el){el.style.display='block';el.scrollIntoView();} ; };
 Music.open=function(){ App.go('music'); };
@@ -1682,9 +1705,9 @@ Chat.showRequests=function(){
     <button class="req-deleteall" onclick="Chat.deleteAllRequests()">Delete all</button>`;
 };
 Chat.showOldRequests=function(){ const el=document.getElementById('reqOld'); if(el) el.style.display='block'; };
-Chat.reqEdit=function(){ toast('Edit: request par tap karke Block, Delete ya Accept karo.'); };
-Chat.showSpam=function(){ toast('Spam requests yahan aayengi.'); };
-Chat.deleteAllRequests=function(){ if(!confirm('Saari message requests delete kar dein?')) return;
+Chat.reqEdit=function(){ toast('Edit: tap a request to Block, Delete or Accept it.'); };
+Chat.showSpam=function(){ toast('Spam requests will appear here.'); };
+Chat.deleteAllRequests=function(){ if(!confirm('Delete all message requests?')) return;
   (DB.requests||[]).forEach(r=>{ if(me()&&String(r.to_id)===String(me().id)&&r.status==='pending') r.status='declined'; });
   save(); Chat.showRequests(); if(Chat.renderList) Chat.renderList(); };
 Chat.openRequest=function(id){ const r=(DB.requests||[]).find(x=>String(x.id)===String(id)); if(!r) return;
@@ -1715,7 +1738,7 @@ Chat.blockRequest=function(id){ const r=(DB.requests||[]).find(x=>String(x.id)==
     DB.blocks.push({blocker_id:me().id,blocked_id:r.from_id,created_at:Date.now()});
   r.status='declined'; save();
   if(sb) sb.from('blocks').insert({blocker_id:me().id,blocked_id:r.from_id}).then(()=>{},()=>{});
-  toast('Block kar diya.'); Chat.showRequests(); if(Chat.renderList) Chat.renderList(); };
+  toast('Blocked.'); Chat.showRequests(); if(Chat.renderList) Chat.renderList(); };
 Chat.showSpam=function(){
   let d=document.getElementById('reqPage'); if(!d){Chat.showRequests();d=document.getElementById('reqPage');}
   const spam=(DB.requests||[]).filter(r=>me()&&String(r.to_id)===String(me().id)&&r.status==='spam');
@@ -1729,7 +1752,7 @@ Chat.showSpam=function(){
     <p class="req-old">Spam requests older than 30 days aren't shown. <b>See all</b></p>
     <button class="req-deleteall" onclick="Chat.deleteAllSpam()">Delete all</button>`;
 };
-Chat.deleteAllSpam=function(){ if(!confirm('Saari spam requests delete kar dein?'))return;
+Chat.deleteAllSpam=function(){ if(!confirm('Delete all spam requests?'))return;
   (DB.requests||[]).forEach(r=>{if(me()&&String(r.to_id)===String(me().id)&&r.status==='spam')r.status='declined';});
   save(); Chat.showSpam(); };
 // Instagram official embeds (owner wahi rehta hai)
@@ -1747,34 +1770,24 @@ Actions.share=function(videoId){ const url=location.origin+location.pathname+'#v
   const users=DB.users.filter(u=>me()&&u.id!==me().id).slice(0,9);
   el.innerHTML=`<div class="sheet"><div class="sheet-handle"></div>
     <input class="sheet-search" placeholder="🔍 Search">
-    <div class="sheet-grid">${users.map(u=>`<button onclick="toast('Bhej diya')">${avatarHTML(u)}<small>${esc(u.name||u.username)}</small></button>`).join('')}</div>
+    <div class="sheet-grid">${users.map(u=>`<button onclick="toast('Sent')">${avatarHTML(u)}<small>${esc(u.name||u.username)}</small></button>`).join('')}</div>
     <div class="sheet-row">
       <a href="https://wa.me/?text=${encodeURIComponent(url)}" target="_blank">🟢<small>WhatsApp</small></a>
       <button onclick="App.go('lyra')">✦<small>Lyra AI</small></button>
-      <button onclick="toast('Story me add ho gaya')">＋<small>Add to story</small></button>
-      <button onclick="navigator.clipboard.writeText('${url}');toast('Link copy ho gaya')">🔗<small>Copy link</small></button>
+      <button onclick="toast('Added to story')">＋<small>Add to story</small></button>
+      <button onclick="navigator.clipboard.writeText('${url}');toast('Link copied')">🔗<small>Copy link</small></button>
       <button onclick="navigator.share&&navigator.share({url:'${url}'})">↗<small>Share</small></button>
     </div></div>`;
   el.onclick=e=>{ if(e.target===el) el.remove(); };
   document.body.appendChild(el); };
-Stories.addText=function(){ const t=prompt('Text likho'); if(t) document.getElementById('storyTextOverlay').textContent=t; };
+Stories.addText=function(){ const t=prompt('Enter text'); if(t) document.getElementById('storyTextOverlay').textContent=t; };
 Stories.filter=function(f){ const m=document.querySelector('#storyComposerMedia img,#storyComposerMedia video'); if(m) m.style.filter=f; };
 // Spotify embed (official player)
 window.SpotifyEmbed=function(trackId){ return `<iframe src="https://open.spotify.com/embed/track/${trackId}" width="100%" height="80" frameborder="0" allow="encrypted-media" loading="lazy"></iframe>`; };
 // Smooth: lazy images
 new MutationObserver(()=>{document.querySelectorAll('img:not([loading])').forEach(i=>i.loading='lazy');}).observe(document.body,{childList:true,subtree:true});
-// Note me song
-Chat.setNote=async function(){ const text=prompt('Note likho:',''); if(text===null) return;
-  const song=confirm('Song lagana hai?')?prompt('Song ka naam:',''):'';
-  const full=(song?'🎵 '+song+' — ':'')+text;
-  DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
-  if(full.trim()) DB.notes.push({user_id:me().id,text:full.slice(0,60)});
-  save(); this.renderNotes(); toast('Note lag gaya'); };
-// Bug fixes: reels empty, dedupe
+// Keep reels empty state filled
 setInterval(()=>{ const el=document.getElementById('reelsList'); if(el&&!el.children.length) el.innerHTML='<div class="empty" style="color:#fff;padding:40px;text-align:center">No reels yet</div>'; },1000);
-// Note sirf mutual followers ko
-const _rn=Chat.renderNotes.bind(Chat);
-Chat.renderNotes=function(){ _rn(); };
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) document.querySelectorAll('audio,video').forEach(m=>m.pause()); });
 window.addEventListener('pagehide',()=>document.querySelectorAll('audio,video').forEach(m=>m.pause()));
 // Notification ring
@@ -1782,57 +1795,155 @@ if('Notification' in window && Notification.permission==='default') Notification
 window.notifyRing=function(title){ try{ const a=new Audio('https://cdn.pixabay.com/audio/2022/03/10/audio_2c8a7a5c6e.mp3'); a.play(); }catch(e){}
   if('Notification' in window && Notification.permission==='granted') new Notification('VYRO',{body:title}); };
 document.addEventListener('click',e=>{ if(e.target.closest('#threadTitle,#threadAvatar')){ const c=DB.conversations.find(x=>x.id===Chat.activeId); if(c&&!c.is_group){ const other=c.member_ids.find(id=>id!==me().id); if(other) Profile.open(other); } } });
-Chat.setNote=function(){ App.go('music'); toast('Song chuno, note par lagega'); };
-Chat.setNote=function(){ const text=prompt('Note likho:',''); if(text===null) return; window._noteText=text; App.go('music'); toast('Song chuno'); };
-Chat.setNote=function(){ let el=document.getElementById('noteEditor'); if(el) el.remove();
-  el=document.createElement('div'); el.id='noteEditor';
-  el.innerHTML=`<div class="note-ed"><button class="note-x" onclick="document.getElementById('noteEditor').remove()">✕</button>
-  <div class="note-bubble-ed"><textarea id="noteText" placeholder="New thought incoming.."></textarea></div>
-  <div class="note-dp">${avatarHTML(me(),'big')}</div>
-  <div class="note-btns"><button onclick="App.go('music');document.getElementById('noteEditor').remove()">🎵</button><button>📍</button><button>GIF</button></div>
-  <div class="note-foot"><span>👥 Share with friends ›</span><button class="note-share" onclick="Chat.saveNote()">Share</button></div></div>`;
-  document.body.appendChild(el); document.getElementById('noteText').focus(); };
-Chat.saveNote=function(){ const t=document.getElementById('noteText').value;
-  DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
-  if(t.trim()) DB.notes.push({user_id:me().id,text:t.slice(0,60)});
-  save(); Chat.renderNotes(); document.getElementById('noteEditor').remove(); toast('Note lag gaya'); };
-Music.useInNote=function(i){ const t=this.tracks[i]; if(!t) return;
-  DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
-  DB.notes.push({user_id:me().id,text:'🎵 '+t.title+' — '+t.artist});
-  save(); App.go('messages'); Chat.renderNotes(); toast('Note par song lag gaya'); };
-// Story/note se niklte hi song band
+// Stop song when leaving story/note screens via bottom nav
 document.addEventListener('click',e=>{ if(e.target.closest('.bottom-nav,nav')) document.querySelectorAll('audio').forEach(a=>a.pause()); });
-Chat.saveNote=function(){ const t=document.getElementById('noteText').value;
-  DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
-  if(t.trim()) DB.notes.push({user_id:me().id,text:t.slice(0,60)});
-  save(); Chat.renderNotes(); document.getElementById('noteEditor').remove();
-  let el=document.createElement('div'); el.id='noteSheet';
-  el.innerHTML=`<div class="sheet"><div class="sheet-handle"></div><div class="center">${avatarHTML(me(),'big')}<p>${esc(t)}</p><p class="muted">Shared with friends · Now</p>
-  <button class="btn btn-gold" onclick="document.getElementById('noteSheet').remove();Chat.setNote()">Leave a new note</button>
-  <p><a href="#" onclick="event.preventDefault();DB.notes=DB.notes.filter(n=>n.user_id!==me().id);save();Chat.renderNotes();document.getElementById('noteSheet').remove()">Delete note</a></p></div></div>`;
-  el.onclick=e=>{if(e.target===el)el.remove()};
-  document.body.appendChild(el); };
-Music.useInNote=function(i){ const t=this.tracks[i]; if(!t) return; window._noteSong=t; App.go('chat'); Chat.setNote();
-  setTimeout(()=>{ const b=document.querySelector('.note-bubble-ed'); if(b) b.insertAdjacentHTML('afterbegin',`<div>🎵 ${esc(t.title)}<br><small>${esc(t.artist)}</small></div>`); },100); };
-// Note tap sheet
-Chat.setNote=function(){ const mine=(DB.notes||[]).find(n=>n.user_id===me().id);
-  if(mine){ let el=document.createElement('div'); el.id='noteSheet';
-    el.innerHTML=`<div class="sheet"><div class="sheet-handle"></div><div class="center">${avatarHTML(me(),'big')}<p>${esc(mine.text)}</p><p class="muted">Shared with friends</p>
-    <button class="btn btn-gold" onclick="document.getElementById('noteSheet').remove();App.go('music')">Leave a new note</button>
-    <p><a href="#" onclick="event.preventDefault();DB.notes=DB.notes.filter(n=>n.user_id!==me().id);save();Chat.renderNotes();document.getElementById('noteSheet').remove()">Delete note</a></p></div></div>`;
-    el.onclick=e=>{if(e.target===el)el.remove()}; document.body.appendChild(el); return; }
-  let el=document.getElementById('noteEditor'); if(el) el.remove();
-  el=document.createElement('div'); el.id='noteEditor';
-  el.innerHTML=`<div class="note-ed"><button class="note-x" onclick="document.getElementById('noteEditor').remove()">✕</button>
-  <div class="note-bubble-ed"><textarea id="noteText" placeholder="New thought incoming.."></textarea></div>
+
+/* ================= NOTES — Instagram-style flow =================
+   Tap note -> editor (write text and/or add a song) -> Share publishes.
+   Choosing a song never publishes by itself; it returns to the editor with
+   the song in the bubble and any typed text preserved. Notes expire after
+   24 hours and are shown only to mutual followers (see Chat.renderNotes). */
+window._noteDraft = window._noteDraft || { text:'', song:null, start:0 };
+Chat.openNoteEditor=function(){
+  const old=document.getElementById('noteEditor'); if(old) old.remove();
+  const d=window._noteDraft;
+  const el=document.createElement('div'); el.id='noteEditor';
+  el.innerHTML=`<div class="note-ed"><button class="note-x" onclick="Chat.closeNoteEditor()">✕</button>
+  <div class="note-bubble-ed">${d.song?`<div style="margin-bottom:8px">🎵 <strong>${esc(d.song.title)}</strong><br><small>${esc(d.song.artist||'')}</small>
+    <button onclick="Chat.removeDraftSong()" aria-label="Remove song" style="background:none;border:0;color:#fff;cursor:pointer">✕</button></div>`:''}
+  <textarea id="noteText" maxlength="60" placeholder="Share a thought...">${esc(d.text||'')}</textarea></div>
   <div class="note-dp">${avatarHTML(me(),'big')}</div>
-  <div class="note-btns"><button onclick="App.go('music');document.getElementById('noteEditor').remove()">🎵</button><button>📍</button><button>GIF</button></div>
+  <div class="note-btns"><button onclick="Chat.pickNoteSong()" aria-label="Add song">🎵</button><button onclick="toast('Location notes are coming soon')">📍</button><button onclick="toast('GIF notes are coming soon')">GIF</button></div>
   <div class="note-foot"><span>👥 Share with friends ›</span><button class="note-share" onclick="Chat.saveNote()">Share</button></div></div>`;
-  document.body.appendChild(el); };
-// Song select bar
-const _prev=Music.preview.bind(Music);
-Music.preview=function(i){ _prev(i); const t=this.tracks[i];
+  document.body.appendChild(el);
+  const ta=document.getElementById('noteText'); if(ta) ta.focus();
+};
+Chat.closeNoteEditor=function(){ const el=document.getElementById('noteEditor'); if(el) el.remove(); };
+Chat.removeDraftSong=function(){ const ta=document.getElementById('noteText');
+  if(ta) window._noteDraft.text=ta.value;
+  window._noteDraft.song=null; window._noteDraft.start=0; Chat.openNoteEditor(); };
+Chat.pickNoteSong=function(){ const ta=document.getElementById('noteText');
+  if(ta) window._noteDraft.text=ta.value;   // preserve typed text across the music trip
+  Chat.closeNoteEditor(); App.go('music'); toast('Choose a song for your note'); };
+// Choosing a song only fills the draft and returns to the editor — no publish.
+Music.useInNote=function(i){ const t=this.tracks[i]; if(!t) return;
+  const start=(window._trimTrackId===t.id && typeof window._trimStart==='number') ? window._trimStart : 0;
+  window._noteDraft.song={title:t.title,artist:t.artist||'',audio_url:t.audio_url||'',
+    duration:t.duration||0,source:t.source||'',license:t.license||''};
+  window._noteDraft.start=start;
+  const bar=document.getElementById('songBar'); if(bar) bar.remove();
+  const p=document.getElementById('musicPlayer'); if(p) p.pause();
+  App.go('chat'); Chat.openNoteEditor(); };
+Chat.saveNote=async function(){
+  const ta=document.getElementById('noteText');
+  const text=(ta?ta.value:window._noteDraft.text||'').trim().slice(0,60);
+  const song=window._noteDraft.song||null;
+  if(!text && !song) return toast('Write a note or add a song first.');
+  const now=Date.now();
+  const note={ id:uid(), user_id:me().id, text,
+    song_title:song?song.title:null, song_artist:song?song.artist:null,
+    song_audio_url:song?song.audio_url:null, song_start:song?(window._noteDraft.start||0):0,
+    created_at:now, expires_at:now+NOTE_TTL_MS };
+  DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
+  DB.notes.push(note); save(); Chat.renderNotes();
+  window._noteDraft={text:'',song:null,start:0};
+  Chat.closeNoteEditor(); toast('Note shared');
+  if(sb){ try{ await sb.from('notes').delete().eq('user_id',me().id);
+    const body=text||('🎵 '+song.title+(song.artist?' — '+song.artist:''));
+    const full={user_id:me().id,body,expires_at:new Date(note.expires_at).toISOString(),
+      song_title:note.song_title,song_artist:note.song_artist,
+      song_audio_url:note.song_audio_url,song_start:note.song_start};
+    const r=await sb.from('notes').insert(full);
+    if(r.error) await sb.from('notes').insert({user_id:me().id,body,
+      expires_at:new Date(note.expires_at).toISOString()});
+  }catch(e){} }
+};
+Chat.deleteNote=async function(){
+  DB.notes=(DB.notes||[]).filter(n=>n.user_id!==me().id);
+  save(); Chat.renderNotes(); Chat.closeNoteSheet(); toast('Note deleted');
+  if(sb) try{ await sb.from('notes').delete().eq('user_id',me().id); }catch(e){}
+};
+Chat.closeNoteSheet=function(){ const el=document.getElementById('noteSheet');
+  if(el){ const a=el.querySelector('audio'); if(a){ a.pause(); a.removeAttribute('src'); } el.remove(); } };
+// Tapping your own published note: sheet with note + song clip, new note, delete.
+Chat.openNoteSheet=function(note){
+  Chat.closeNoteSheet();
+  const song=noteSongOf(note); const text=noteTextOf(note);
+  const start=song?(song.start||note.song_start||0):0;
+  const el=document.createElement('div'); el.id='noteSheet';
+  el.innerHTML=`<div class="sheet"><div class="sheet-handle"></div><div class="center">${avatarHTML(me(),'big')}
+  ${text?`<p>${esc(text)}</p>`:''}
+  ${song?`<p>🎵 <strong>${esc(song.title)}</strong>${song.artist?`<br><small>${esc(song.artist)}</small>`:''}</p>
+    ${song.audio_url?`<button class="btn btn-ghost" id="noteSongPlay" onclick="Chat.toggleNoteSong()">▶ Play song</button>
+    <audio id="noteSongAudio" preload="none" src="${esc(song.audio_url)}" data-start="${start}"></audio>`:''}`:''}
+  <p class="muted">Shared with friends · Expires in 24 hours</p>
+  <button class="btn btn-gold" onclick="Chat.closeNoteSheet();window._noteDraft={text:'',song:null,start:0};Chat.openNoteEditor()">Leave a new note</button>
+  <p><a href="#" style="color:#ff5c5c" onclick="event.preventDefault();Chat.deleteNote()">Delete note</a></p></div></div>`;
+  el.onclick=e=>{ if(e.target===el) Chat.closeNoteSheet(); };
+  document.body.appendChild(el);
+};
+Chat.toggleNoteSong=function(){ const a=document.getElementById('noteSongAudio');
+  const btn=document.getElementById('noteSongPlay'); if(!a) return;
+  if(!a.paused){ a.pause(); if(btn) btn.textContent='▶ Play song'; return; }
+  const start=parseFloat(a.dataset.start||'0')||0;
+  const begin=()=>{ try{ a.currentTime=start; }catch(e){}
+    a.play().then(()=>{ if(btn) btn.textContent='⏸ Pause song'; })
+      .catch(()=>toast('Song could not play — check your connection.')); };
+  if(a.readyState>=1) begin();
+  else { a.addEventListener('loadedmetadata',begin,{once:true}); a.load(); }
+  a.ontimeupdate=()=>{ if(a.currentTime>=start+30){ a.pause();
+    if(btn) btn.textContent='▶ Play song'; } };
+  a.onended=()=>{ if(btn) btn.textContent='▶ Play song'; };
+};
+
+/* Song select bar with 30s trim: slider picks the start point, preview
+   plays from there and stops after 30 seconds; ✓ adds it to the note draft. */
+const _musicPreview=Music.preview.bind(Music);
+Music.preview=function(i){ _musicPreview(i); const t=this.tracks[i]; if(!t) return;
+  window._trimTrackId=t.id; window._trimStart=0;
+  clearTimeout(window._trimTimer);
   let bar=document.getElementById('songBar'); if(bar) bar.remove();
   bar=document.createElement('div'); bar.id='songBar';
-  bar.innerHTML=`<span>🎵 ${esc(t.title)}<br><small>${esc(t.artist)}</small></span><button onclick="toast('Trim 30s')">✂</button><button onclick="Music.useInNote(${i});document.getElementById('songBar').remove()">✓</button>`;
-  document.body.appendChild(bar); };
+  bar.innerHTML=`<div style="width:100%">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <span>🎵 ${esc(t.title)}<br><small>${esc(t.artist||'')}</small></span>
+      <span><button onclick="Music.toggleTrim()" aria-label="Trim 30 seconds">✂</button>
+      <button onclick="Music.useInNote(${i})" aria-label="Add to note">✓</button>
+      <button onclick="Music.closeSongBar()" aria-label="Close">✕</button></span>
+    </div>
+    <div id="trimRow" style="display:none;margin-top:10px">
+      <input type="range" id="trimSlider" min="0" max="0" step="1" value="0"
+        style="width:100%" oninput="Music.onTrim(this.value)" aria-label="Choose 30 second part">
+      <div style="display:flex;justify-content:space-between;font-size:12px">
+        <span id="trimLabel">0:00 – 0:30</span><span>30s clip</span></div>
+    </div></div>`;
+  document.body.appendChild(bar);
+  const p=document.getElementById('musicPlayer');
+  const setMax=()=>{ const dur=(p&&isFinite(p.duration)&&p.duration)?p.duration:(t.duration||0);
+    const slider=document.getElementById('trimSlider');
+    if(slider) slider.max=Math.max(0,Math.floor(dur-30)); };
+  if(p){ if(p.readyState>=1) setMax();
+    p.addEventListener('loadedmetadata',setMax,{once:true}); }
+  setMax();
+};
+Music.fmtClip=function(s){ s=Math.max(0,Math.round(s||0));
+  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+Music.toggleTrim=function(){ const row=document.getElementById('trimRow'); if(!row) return;
+  const show=row.style.display==='none';
+  row.style.display=show?'block':'none';
+  if(show) Music.onTrim(window._trimStart||0); };
+Music.onTrim=function(v){ const start=Math.max(0,parseFloat(v)||0);
+  window._trimStart=start;
+  const label=document.getElementById('trimLabel');
+  if(label) label.textContent=Music.fmtClip(start)+' – '+Music.fmtClip(start+30);
+  const p=document.getElementById('musicPlayer'); if(!p) return;
+  clearTimeout(window._trimTimer);
+  const begin=()=>{ try{ p.currentTime=start; }catch(e){}
+    p.play().catch(()=>{});
+    window._trimTimer=setTimeout(()=>{ p.pause(); },30000); };
+  if(p.readyState>=1) begin();
+  else { p.addEventListener('loadedmetadata',begin,{once:true}); p.load(); }
+};
+Music.closeSongBar=function(){ clearTimeout(window._trimTimer);
+  const bar=document.getElementById('songBar'); if(bar) bar.remove();
+  const p=document.getElementById('musicPlayer'); if(p) p.pause(); };

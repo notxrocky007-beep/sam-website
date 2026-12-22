@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VYRO — Create. Connect. Explore. Dominate.</title>
-<meta name="description" content="VYRO — Create. Connect. Explore. Dominate. Sam @a8viiiiix ki existing website ka updated VYRO version.">
+<meta name="description" content="VYRO — Create. Connect. Explore. Dominate. The updated VYRO version of Sam @a8viiiiix's website.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="VYRO">
 <meta property="og:title" content="VYRO — Create. Connect. Explore. Dominate.">
-<meta property="og:description" content="Reels, stories, chat aur creator tools — VYRO par aao.">
+<meta property="og:description" content="Reels, stories, chat and creator tools — join VYRO.">
 <meta property="og:image" content="icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="VYRO — Create. Connect. Explore. Dominate.">
-<meta name="twitter:description" content="Reels, stories, chat aur creator tools — VYRO par aao.">
+<meta name="twitter:description" content="Reels, stories, chat and creator tools — join VYRO.">
 <meta name="twitter:image" content="icon-512.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,11 +22,11 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b0b12">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2306060a'/%3E%3Cpath d='M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z' fill='%238b5cf6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=154">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js" defer></script>
-<script src="config.js?v=153"></script>
+<script src="config.js?v=154"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
@@ -41,8 +41,8 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
   if(app&&auth&&app.classList.contains('hidden'))auth.classList.remove('hidden')},8000);</script>
 
 <div id="setupBanner" class="setup-banner hidden" role="alert">
-  ⚠️ <strong>Local Preview Mode:</strong> Supabase config nahi hai, isliye data sirf isi browser me save hoga — <strong>permanent nahi hai</strong>. Permanent data ke liye README ke steps se Supabase setup karke <code>config.js</code> me URL + anon key bharo.
-  <button class="banner-x" onclick="document.getElementById('setupBanner').classList.add('hidden')" aria-label="Band karo">✕</button>
+  ⚠️ <strong>Local Preview Mode:</strong> Supabase is not configured, so data is saved only in this browser — <strong>it is not permanent</strong>. For permanent data, set up Supabase using the README steps and add the URL + anon key in <code>config.js</code>.
+  <button class="banner-x" onclick="document.getElementById('setupBanner').classList.add('hidden')" aria-label="Dismiss">✕</button>
 </div>
 
 <!-- ============ AUTH ============ -->
@@ -54,13 +54,13 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
     <form id="authForm" onsubmit="return Auth.submit(event)">
       <label id="nameField" class="field hidden">Full name
-        <input id="authName" type="text" autocomplete="name" placeholder="Tumhara naam">
+        <input id="authName" type="text" autocomplete="name" placeholder="Your name">
       </label>
       <label class="field">Username
-        <input id="authUsername" type="text" autocomplete="username" placeholder="Username ya email" pattern="[a-zA-Z0-9_.@]{3,60}">
+        <input id="authUsername" type="text" autocomplete="username" placeholder="Username or email" pattern="[a-zA-Z0-9_.@]{3,60}">
       </label>
       <label id="emailField" class="field hidden">Email <span class="muted small">(optional)</span>
-        <input id="authEmail" type="email" autocomplete="email" placeholder="tumhara@email.com">
+        <input id="authEmail" type="email" autocomplete="email" placeholder="your@email.com">
       </label>
       <label class="field">Password
         <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password">
@@ -69,7 +69,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <button id="authSubmit" class="btn btn-gold" type="submit">Log in</button>
     </form>
 
-    <div class="or"><span>ya</span></div>
+    <div class="or"><span>or</span></div>
     <button class="btn btn-google" onclick="Auth.google()">
       <span class="g-mark">G</span> Log in with Google
     </button>
@@ -109,14 +109,14 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
     <section id="view-videos" class="view hidden">
       <h2 class="section-title">Create</h2>
       <div class="upload-card">
-        <h3>🎬 Video upload karo</h3>
-        <p class="muted small">Gallery se file choose karo (URL nahi chalega). MP4/WebM/MOV, max 100 MB.</p>
+        <h3>🎬 Upload a video</h3>
+        <p class="muted small">Choose a file from your gallery (URLs are not supported). MP4/WebM/MOV, max 100 MB.</p>
         <input type="file" id="videoFile" accept="video/mp4,video/webm,video/quicktime">
-        <input type="text" id="videoTitle" placeholder="Title / caption likho… #hashtag bhi chalega" maxlength="200">
+        <input type="text" id="videoTitle" placeholder="Write a title / caption… #hashtags work too" maxlength="200">
         <label class="muted small">Thumbnail (optional, photo) <input type="file" id="videoThumb" accept="image/*"></label>
-        <label class="muted small">Photo / carousel post (1 ya zyada photo) <input type="file" id="photoFiles" accept="image/*" multiple></label>
-        <button class="btn btn-ghost" onclick="Posts.createPhoto()">Photo / Carousel post karo</button>
-        <p class="muted small">Editor: photo bhejne/post par crop • filter • text milta hai. Video trim/speed browser me preview-level hai (neeche). Auto-captions ke liye speech-to-text service (Whisper jaisi) backend par lagegi — dependency README me hai, fake claim nahi.</p>
+        <label class="muted small">Photo / carousel post (1 or more photos) <input type="file" id="photoFiles" accept="image/*" multiple></label>
+        <button class="btn btn-ghost" onclick="Posts.createPhoto()">Post photo / carousel</button>
+        <p class="muted small">Editor: crop • filter • text when sending/posting a photo. Video trim/speed is preview-level in the browser (below). Auto-captions need a speech-to-text service (like Whisper) on the backend — see README, no fake claims.</p>
         <div class="editor-tools">
           <button class="btn btn-small btn-ghost" onclick="VideoEditor.trim()">✂️ Trim (start/end sec)</button>
           <button class="btn btn-small btn-ghost" onclick="VideoEditor.speed()">⏩ Speed</button>
@@ -124,9 +124,9 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
         </div>
         <div class="progress hidden" id="uploadProgressWrap"><div id="uploadProgress" class="progress-bar"></div></div>
         <p id="uploadStatus" class="muted small"></p>
-        <button class="btn btn-gold" onclick="Videos.upload()">Upload karo</button>
+        <button class="btn btn-gold" onclick="Videos.upload()">Upload</button>
         <div id="selectedAudioBox"></div>
-        <button class="btn btn-ghost" onclick="App.go('music')">🎵 Music Hub — reel ke liye licensed gaana chuno</button>
+        <button class="btn btn-ghost" onclick="App.go('music')">🎵 Music Hub — choose a licensed song for your reel</button>
       </div>
       <div id="videosGrid" class="video-cards"></div>
     </section>
@@ -154,7 +154,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
         <div class="quick-help" id="smartReplies"></div>
         <div class="quick-help" id="emojiRow"></div>
         <div class="composer">
-          <label class="cam-btn" title="Gallery se pic/video">📷
+          <label class="cam-btn" title="Photo/video from gallery">📷
             <input type="file" id="chatMedia" accept="image/*,video/*" class="hidden">
           </label>
           <input type="text" id="chatInput" placeholder="Message..." onkeydown="if(event.key==='Enter')Chat.sendText()">
@@ -206,7 +206,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
         <div class="lyra-orb" id="lyraOrb">✦</div>
         <div><button class="btn btn-gold btn-small" id="lyraVoiceBtn" onclick="Lyra.voiceChat()">🎙 Start voice chat</button></div>
         <h2>LYRA AI</h2>
-        <p class="muted small" id="lyraWelcome">Namaste! Main Lyra hu, tumhari personal AI.</p>
+        <p class="muted small" id="lyraWelcome">Hi! I'm Lyra, your personal AI.</p>
         <p class="muted small" id="lyraStatus"></p>
         <div class="lyra-modes hidden">
           <button onclick="Lyra.mode('Brain')">🧠 Brain</button>
@@ -218,10 +218,10 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
           <button onclick="Lyra.mode('Agent')">🤖 Agent</button>
         </div>
         <div class="lyra-cards hidden">
-          <div>🧠<strong>Samajhdar jawab</strong><span>Hindi • English • Hinglish</span></div>
+          <div>🧠<strong>Smart answers</strong><span>Hindi • English • Hinglish</span></div>
           <div>💻<strong>Code help</strong><span>Website • app • debug</span></div>
           <div>🎬<strong>Reel studio</strong><span>Script • caption • ideas</span></div>
-          <div>🎙<strong>Voice chat</strong><span>Bolo, suno, kaam karo</span></div>
+          <div>🎙<strong>Voice chat</strong><span>Speak, listen, get things done</span></div>
         </div>
       </div>
       <div class="quick-help hidden" aria-label="Quick help">
@@ -240,8 +240,8 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <div id="lyraMessages" class="thread-messages lyra-box"></div>
       <div class="composer">
         <input type="text" id="lyraInput" placeholder="Ask anything — Hindi, English, Hinglish…" onkeydown="if(event.key==='Enter')Lyra.send()">
-        <button class="icon-btn" onclick="Lyra.voiceIn()" title="Bol kar puchho">🎙</button>
-        <button class="icon-btn" onclick="Lyra.speakLast()" title="Jawab suno">🔊</button>
+        <button class="icon-btn" onclick="Lyra.voiceIn()" title="Ask by voice">🎙</button>
+        <button class="icon-btn" onclick="Lyra.speakLast()" title="Listen to the answer">🔊</button>
         <button class="btn btn-gold btn-small" onclick="Lyra.send()">Send</button>
       </div>
       <input type="hidden" id="captionTopic"><pre id="captionOut" class="hidden"></pre>
@@ -257,7 +257,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <h2 class="section-title">Creator Dashboard</h2>
       <div id="dashboardBox"></div>
       <canvas id="dashChart" width="520" height="240" class="dash-chart"></canvas>
-      <p class="muted small">Chart tumhare local/Supabase data se banta hai (views ke liye Supabase me view tracking setup ke baad real numbers aayenge).</p>
+      <p class="muted small">The chart uses your local/Supabase data (real view numbers will appear after view tracking is set up in Supabase).</p>
     </section>
     <!-- EXTERNAL DEPENDENCY FEATURES -->
     <section id="view-more" class="view hidden">
@@ -276,8 +276,8 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
         <button class="btn btn-ghost" onclick="Profile.tab='Saved';App.go('profile');Profile.render(me()&&me().id)">🔖 Saved</button>
         <button class="btn btn-ghost" onclick="Profile.togglePrivate()">🔒 Private / Public account</button>
         <button class="btn btn-ghost" onclick="App.go('more')">🎙️ Live / Calling / Communities / Music</button>
-        <button class="btn btn-ghost" onclick="Theme.toggle()">◐ Dark / Light mode badlo</button>
-        <button class="btn btn-danger" onclick="Auth.logout()">Logout karo</button>
+        <button class="btn btn-ghost" onclick="Theme.toggle()">◐ Switch dark / light mode</button>
+        <button class="btn btn-danger" onclick="Auth.logout()">Log out</button>
       </div>
       <div id="ownerPanel"></div>
     </section>
@@ -321,7 +321,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <button class="btn btn-ghost btn-small" onclick="Stories.publish()">⭐ Close Friends</button>
       <button class="btn btn-gold btn-small" onclick="Stories.publish()">➤</button>
     </div>
-    <p class="muted small">Story 24 ghante dikhegi. Gaana Music Hub ke copyright-free / licensed sources se hi lagega, naam + artist credit sticker par dikhega.</p>
+    <p class="muted small">Your story is visible for 24 hours. Songs come only from Music Hub copyright-free / licensed sources, with name + artist credit on the sticker.</p>
   </div>
 </div>
 
@@ -341,11 +341,11 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
     <div id="storySong"></div>
     <audio id="storyAudioPlayer" preload="none" class="hidden"></audio>
     <div class="row-between">
-      <button class="btn btn-ghost btn-small" onclick="Stories.prev()">← Pichli</button>
+      <button class="btn btn-ghost btn-small" onclick="Stories.prev()">← Previous</button>
       <button id="storyMuteBtn" class="btn btn-ghost btn-small hidden" onclick="Stories.toggleMute()">🔊 Mute</button>
       <button id="storyLikeBtn" class="btn btn-gold btn-small" onclick="Stories.like()">🤍 Like</button>
       <button id="storyDeleteBtn" class="btn btn-danger btn-small hidden" onclick="Stories.deleteMine()">🗑 Delete</button>
-      <button class="btn btn-ghost btn-small" onclick="Stories.next()">Agli →</button></div>
+      <button class="btn btn-ghost btn-small" onclick="Stories.next()">Next →</button></div>
     <div class="editor-tools">
       <button class="action-btn" onclick="Stories.react('🔥')">🔥</button>
       <button class="action-btn" onclick="Stories.react('❤️')">❤️</button>
@@ -353,9 +353,9 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <button class="action-btn" onclick="Stories.poll()">📊 Poll</button>
       <button class="action-btn" onclick="Stories.question()">❓ Question</button>
     </div>
-    <div class="composer"><input type="text" id="storyReply" placeholder="Story par reply karo…">
+    <div class="composer"><input type="text" id="storyReply" placeholder="Reply to story…">
       <button class="btn btn-gold btn-small" onclick="Stories.reply()">Send</button></div>
-    <p class="muted small">Close Friends / Highlights / privacy: profile se manage hote hain (local preview me list isi browser me; permanent ke liye Supabase schema ready hai).</p>
+    <p class="muted small">Close Friends / Highlights / privacy are managed from your profile (in local preview the list stays in this browser; the Supabase schema is ready for permanent data).</p>
     <div class="row-between" style="display:none">
     </div>
   </div>
@@ -367,7 +367,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <button class="icon-btn" onclick="Comments.close()">✕</button></div>
     <div id="commentsList" class="comments-list"></div>
     <div class="composer">
-      <input type="text" id="commentInput" placeholder="Comment likho…" onkeydown="if(event.key==='Enter')Comments.add()">
+      <input type="text" id="commentInput" placeholder="Add a comment…" onkeydown="if(event.key==='Enter')Comments.add()">
       <button class="btn btn-gold btn-small" onclick="Comments.add()">Post</button>
     </div>
   </div>
@@ -399,24 +399,24 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <button class="icon-btn" onclick="Profile.closeQR()">✕</button></div>
     <canvas id="qrCanvas" width="240" height="240"></canvas>
     <p id="qrUrl" class="muted small break"></p>
-    <button class="btn btn-gold btn-small" onclick="Profile.downloadQR()">QR download karo</button>
+    <button class="btn btn-gold btn-small" onclick="Profile.downloadQR()">Download QR</button>
   </div>
 </div>
 
 <div id="groupModal" class="modal hidden">
   <div class="modal-card">
-    <div class="row-between"><strong>Group banao</strong>
+    <div class="row-between"><strong>Create group</strong>
       <button class="icon-btn" onclick="Chat.closeGroupModal()">✕</button></div>
-    <input type="text" id="groupName" placeholder="Group ka naam">
-    <p class="muted small">Members choose karo:</p>
+    <input type="text" id="groupName" placeholder="Group name">
+    <p class="muted small">Choose members:</p>
     <div id="groupMembers"></div>
-    <button class="btn btn-gold" onclick="Chat.createGroup()">Group create karo</button>
+    <button class="btn btn-gold" onclick="Chat.createGroup()">Create group</button>
   </div>
 </div>
 
 <div id="editorModal" class="modal hidden">
   <div class="modal-card">
-    <div class="row-between"><strong>Pic edit karo</strong>
+    <div class="row-between"><strong>Edit photo</strong>
       <button class="icon-btn" onclick="Editor.close()">✕</button></div>
     <canvas id="editorCanvas" class="editor-canvas"></canvas>
     <div class="editor-tools">
@@ -428,10 +428,10 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
       <button class="btn btn-small btn-ghost" onclick="Editor.rotate()">Rotate</button>
     </div>
     <div class="composer">
-      <input type="text" id="editorText" placeholder="Pic par text likho…">
-      <button class="btn btn-small btn-gold" onclick="Editor.addText()">Text lagao</button>
+      <input type="text" id="editorText" placeholder="Add text to the photo…">
+      <button class="btn btn-small btn-gold" onclick="Editor.addText()">Add text</button>
     </div>
-    <button class="btn btn-gold" onclick="Editor.send()">Edit karke bhejo</button>
+    <button class="btn btn-gold" onclick="Editor.send()">Send edited photo</button>
   </div>
 </div>
 
@@ -440,7 +440,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
   <div class="modal-card center call-card">
     <div class="avatar big" id="incomingAvatar">?</div>
     <h3 id="incomingTitle">Incoming call</h3>
-    <p class="muted" id="incomingSub">VYRO call aa rahi hai…</p>
+    <p class="muted" id="incomingSub">Incoming VYRO call…</p>
     <div class="call-actions">
       <button class="call-btn decline" onclick="Calls.declineIncoming()" aria-label="Decline">✕</button>
       <button class="call-btn accept" onclick="Calls.acceptIncoming()" aria-label="Accept">📞</button>
@@ -452,11 +452,11 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 <div id="callScreen" class="modal hidden">
   <div class="modal-card call-card">
     <div class="row-between"><strong id="callTitle">Call</strong>
-      <span class="muted small" id="callStatus">Connect ho raha hai…</span></div>
+      <span class="muted small" id="callStatus">Connecting…</span></div>
     <div id="callStage" class="call-stage">
       <div id="remoteGrid" class="remote-grid"></div>
       <div id="localPreview" class="local-preview"></div>
-      <div id="callWait" class="call-wait">⏳ Dusre ke join karne ka wait karo…</div>
+      <div id="callWait" class="call-wait">⏳ Waiting for them to join…</div>
     </div>
     <div class="call-actions">
       <button id="muteBtn" class="call-btn" onclick="Calls.toggleMute()" aria-label="Mute">🎙️</button>
@@ -469,7 +469,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=153"></script>
-<script src="app.js?v=153"></script>
+<script src="tools.js?v=154"></script>
+<script src="app.js?v=154"></script>
 </body>
 </html>
