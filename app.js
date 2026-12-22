@@ -1955,3 +1955,7 @@ Chat.noteAudience=function(){ const el=document.getElementById('noteAudience'); 
 // Bottom nav me apni DP dikhe, sabko profile DP visible
 setInterval(()=>{ const el=document.getElementById('navAvatar');
   if(el&&typeof me==='function'&&me()) el.innerHTML=avatarHTML(me()); },2000);
+// Broken old reel hidden (file missing on server)
+setInterval(()=>{ if(window.DB&&DB.videos){ const n=DB.videos.length;
+  DB.videos=DB.videos.filter(v=>v.id!=='80b204ff-6a93-4ecb-9697-02bdac38a255');
+  if(DB.videos.length!==n&&typeof save==='function') save(); } },1500);
