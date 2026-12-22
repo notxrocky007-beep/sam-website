@@ -38,7 +38,16 @@
     (async () => {
       try {
         if ('serviceWorker' in navigator) {
-          await navigator.serviceWorker.register('viloa-sw.js');
+          // Purana Flutter SW / cache purana bundle de raha tha: saaf karo.
+          const regs = await navigator.serviceWorker.getRegistrations();
+          for (const r of regs) {
+            const url = (r.active || r.installing || r.waiting || {}).scriptURL || '';
+            if (!url.endsWith('viloa-sw.js')) await r.unregister();
+          }
+          if (window.caches) {
+            for (const k of await caches.keys()) await caches.delete(k);
+          }
+          await navigator.serviceWorker.register('viloa-sw.js?v=20261222-loginfix2');
           if (!navigator.serviceWorker.controller && !sessionStorage.getItem('viloa-sw')) {
             sessionStorage.setItem('viloa-sw', '1');
             location.reload();
@@ -47,7 +56,7 @@
         }
       } catch (e) {}
       const s = document.createElement('script');
-      s.src = 'flutter_bootstrap.js';
+      s.src = 'flutter_bootstrap.js?v=20261222-loginfix2';
       s.async = true;
       document.body.appendChild(s);
     })();
