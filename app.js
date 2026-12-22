@@ -162,7 +162,7 @@ const Auth = {
 /* ================= APP SHELL ================= */
 const App = {
   view:'home', profileUserId:null,
-  go(view, mine){ this.view=view;
+  go(view, mine){ if(view==='create') view='videos'; this.view=view;
     // Bottom Profile tab (mine=true) hamesha APNI profile khole — dusre ki
     // profile dekhne ke baad bhi wahi atka na rahe.
     if(view==='account' && mine && me()){ this.profileUserId=me().id; Profile.tab='Posts'; }
@@ -462,18 +462,18 @@ const Videos = {
       if(!me()) return toast('Log in first.');
       const file=$('videoFile').files[0]; const title=$('videoTitle').value.trim();
       const err=validateFile(file,'video'); if(err) return toast(err);
-      if(!title) return toast('Add a title for your video.');
+      const ttl=title||'Reel';
       const wrap=$('uploadProgressWrap'), bar=$('uploadProgress'), status=$('uploadStatus');
       wrap.classList.remove('hidden'); bar.style.width='8%';
       let url;
       if(sb){ // Real upload: Supabase Storage bucket "videos"
         status.textContent='Uploading to Supabase…'; bar.style.width='35%';
-        const path=`${me().id}/${Date.now()}-${file.name.replace(/\s+/g,'_')}`;
+        const path=`${me().id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
         const { error } = await sb.storage.from('videos').upload(path,file,{upsert:false});
         if(error) throw new Error('Upload failed: '+error.message+' (is the "videos" bucket created? See README)');
         url=sb.storage.from('videos').getPublicUrl(path).data.publicUrl; bar.style.width='85%';
-        const { data } = await sb.from('videos').insert({user_id:me().id,title,url}).select().single();
-        DB.videos.push({id:(data&&data.id)||uid(),user_id:me().id,title,url,audio:DB.selectedAudio||null,created_at:Date.now()});
+        const { data, error:ie } = await sb.from('videos').insert({user_id:me().id,title:ttl,url}).select().single(); if(ie) throw new Error('Post save failed: '+ie.message);
+        DB.videos.push({id:(data&&data.id)||uid(),user_id:me().id,title:ttl,url,audio:DB.selectedAudio||null,created_at:Date.now()});
       } else { // Local preview: progress simulation + browser storage (permanent nahi)
         status.textContent='Saving in local preview (not permanent)…';
         for(const p of [25,50,75,92]){ bar.style.width=p+'%'; await new Promise(r=>setTimeout(r,180)); }
@@ -838,7 +838,7 @@ const Chat = { activeId:null,
   async sendMedia(file, dataUrl){ const conv=DB.conversations.find(c=>c.id===this.activeId);
     if(!conv) return; const view_limit=parseInt($('viewLimit').value||'0',10);
     let url=dataUrl;
-    if(sb&&file){ const path=`${me().id}/${Date.now()}-${file.name.replace(/\s+/g,'_')}`;
+    if(sb&&file){ const path=`${me().id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
       const {error}=await sb.storage.from('chat-media').upload(path,file);
       if(!error) url=sb.storage.from('chat-media').getPublicUrl(path).data.publicUrl; }
     this.deliver(conv,{body:'',media_url:url,
@@ -1167,7 +1167,10 @@ const Posts={ async createPhoto(){ try{ if(!me()) return toast('Log in first.');
     for(const f of files){ const e=validateFile(f,'image'); if(e) return toast(e); }
     const images=[]; for(const f of files) images.push(await fileToDataURL(f));
     const title=$('videoTitle').value.trim()||'Photo post';
-    DB.videos.push({id:uid(),user_id:me().id,title,url:images[0],images,
+    let pid=uid();
+    if(sb){ const r=await sb.from('videos').insert({user_id:me().id,title,url:images[0]}).select().single();
+      if(r.error) throw new Error('Post save failed: '+r.error.message); if(r.data) pid=r.data.id; }
+    DB.videos.push({id:pid,user_id:me().id,title,url:images[0],images,
       media_type:images.length>1?'carousel':'photo',created_at:Date.now()});
     save(); $('photoFiles').value=''; Videos.render(); toast(images.length>1?'Carousel posted!':'Photo posted!');
   }catch(e){ toast('Post failed: '+e.message); } } };
