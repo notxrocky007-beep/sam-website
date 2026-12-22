@@ -4,7 +4,7 @@
 // 2) App bundle (main.dart.js/bootstrap/index) stale-while-revalidate:
 //    cache se turant khule, peeche naya version aa jaye to agle load par lage.
 // 3) version.json hamesha network se (update check fresh rahe).
-const CACHE = 'viloa-v2';
+const CACHE = 'viloa-v3';
 const TYPES = {
   '.png': 'image/png',
   '.otf': 'font/otf',
@@ -40,8 +40,22 @@ async function decodedAsset(url, ext) {
 async function staleWhileRevalidate(request) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(request, { ignoreSearch: true });
-  const network = fetch(request).then((res) => {
-    if (res.ok) cache.put(request, res.clone());
+  // Update atka rehta tha: background fetch HTTP cache (GitHub max-age
+  // 600) se purana bundle le aata tha aur page ko pata hi nahi chalta
+  // tha. Ab hamesha fresh check, aur naya bundle mile to page ko bolo
+  // ek baar reload kare — update khud lag jayega.
+  const network = fetch(request, { cache: 'no-store' }).then(async (res) => {
+    if (res.ok) {
+      const changed = hit && (
+        res.headers.get('etag') !== hit.headers.get('etag') ||
+        res.headers.get('last-modified') !== hit.headers.get('last-modified'));
+      await cache.put(request, res.clone());
+      if (changed) {
+        for (const client of await self.clients.matchAll()) {
+          client.postMessage({ type: 'viloa-update' });
+        }
+      }
+    }
     return res;
   }).catch(() => hit);
   return hit || network;

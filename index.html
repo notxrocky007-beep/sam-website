@@ -48,10 +48,21 @@
     // Fast start: cache kabhi saaf nahi karna (wahi loading ki sabse badi wajah thi).
     // SW pehle se control me hai to app turant chalao, SW update peeche hoga.
     // Sirf pehli baar (SW nahi hai) ek reload, taaki fonts/icons decode ho sakein.
+    // Naya version cache me aa jaye to ek baar khud reload — warna
+    // purana bundle chalta rehta tha aur update dikhta hi nahi tha.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', (e) => {
+        if (!e.data || e.data.type !== 'viloa-update') return;
+        const last = +(sessionStorage.getItem('viloa-update-reload') || 0);
+        if (Date.now() - last < 20000) return;
+        sessionStorage.setItem('viloa-update-reload', String(Date.now()));
+        location.reload();
+      });
+    }
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261222-notesong1';
+        s.src = 'flutter_bootstrap.js?v=20261222-sentinel-song1';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -59,7 +70,8 @@
         if (!('serviceWorker' in navigator)) { start(); return; }
         if (navigator.serviceWorker.controller) {
           start();
-          navigator.serviceWorker.register('viloa-sw.js').catch(() => {});
+          navigator.serviceWorker.register('viloa-sw.js')
+            .then((r) => r.update()).catch(() => {});
           return;
         }
         const reg = await navigator.serviceWorker.register('viloa-sw.js');
