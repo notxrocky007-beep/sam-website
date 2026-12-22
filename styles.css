@@ -188,14 +188,14 @@ main{padding:.9rem}
 .quick-help{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}
 .msg{white-space:pre-wrap;line-height:1.5}
 
-/* ===== VYRO theme ===== */
+/* ===== Viloa theme ===== */
 html[data-theme="light"]{--bg:#f4f4f8;--bg2:#ececf3;--card:#ffffff;--card2:#f7f7fc;--text:#101018;--muted:#5b5b70;--border:#dddde8}
 html[data-theme="light"] body{background:linear-gradient(180deg,#ede9fe,#ecfeff 40%,var(--bg))}
 html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background:rgba(255,255,255,.92)}
 .splash{position:fixed;inset:0;z-index:200;background:#06060a;display:grid;place-content:center;justify-items:center;gap:.6rem;transition:opacity .45s}
 .splash.hide{opacity:0;pointer-events:none}
-.splash-logo{width:96px;height:96px;animation:vyroPulse 1s ease infinite alternate}
-@keyframes vyroPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+.splash-logo{width:96px;height:96px;animation:viloaPulse 1s ease infinite alternate}
+@keyframes viloaPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
 .splash-name{font-size:2.4rem;font-weight:900;letter-spacing:.35em;color:#fff}
 .splash-tag{color:#a78bfa;font-size:.85rem;letter-spacing:.08em}
 .logo-svg{width:72px;height:72px}
@@ -215,8 +215,8 @@ html[data-theme="light"] .topbar,html[data-theme="light"] .bottom-nav{background
 .msg-actions{display:flex;gap:.3rem;margin-top:.35rem;flex-wrap:wrap}
 .msg-actions button{background:none;border:1px solid var(--border);color:var(--muted);border-radius:999px;font-size:.72rem;padding:.15rem .5rem}
 
-/* Login page (Insta-jaisa flow, VYRO branding) */
-.vyro-wordmark{font-size:2.6rem;letter-spacing:.14em;font-weight:900;
+/* Login page (Insta-jaisa flow, Viloa branding) */
+.viloa-wordmark{font-size:2.6rem;letter-spacing:.14em;font-weight:900;
   background:linear-gradient(90deg,var(--gold2),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
 .auth-switch{margin-top:1.1rem;color:var(--muted);font-size:.92rem}
 .link-btn{background:none;border:none;color:var(--accent);font-weight:800;padding:0}

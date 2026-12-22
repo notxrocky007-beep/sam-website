@@ -1,4 +1,4 @@
-/* VYRO — vanilla JS app.
+/* Viloa — vanilla JS app.
    Supabase configured ho to permanent data wahan jata hai.
    Config na ho to LOCAL PREVIEW mode: data sirf isi browser (localStorage) me,
    permanent bilkul nahi — UI banner me ye saaf likha hai. */
@@ -376,7 +376,7 @@ const Actions = {
     if(me()&&!DB.likes.some(x=>x.video_id===videoId&&x.user_id===me().id)) this.toggle('likes',videoId); },
   async share(videoId){ const v=DB.videos.find(x=>x.id===videoId);
     const url=location.origin+location.pathname+'#video/'+videoId;
-    try{ if(navigator.share) await navigator.share({title:v?v.title:'VYRO',url});
+    try{ if(navigator.share) await navigator.share({title:v?v.title:'Viloa',url});
       else { await navigator.clipboard.writeText(url); toast('Link copied — share it anywhere!'); } }
     catch(e){ /* user ne cancel kiya */ } }
 };
@@ -584,7 +584,7 @@ const Profile = {
       if(error){ toast('Profile saved here but not on the server — check your connection and save again.'); return; } }
     toast('Profile updated!'); },
   async share(userId){ const u=userById(userId); const url=this.profileURL(u);
-    try{ if(navigator.share) await navigator.share({title:'@'+u.username+' — VYRO',url});
+    try{ if(navigator.share) await navigator.share({title:'@'+u.username+' — Viloa',url});
       else{ await navigator.clipboard.writeText(url); toast('Profile link copied!'); } }catch(e){} },
   // QR: pehle page par loaded library, na chale to dusre free CDN se
   // qrcode-generator load karke khud canvas par modules banao.
@@ -634,7 +634,7 @@ const Profile = {
       ctx.fillText('connection and reopen, or share the link below.',120,148); } },
   closeQR(){ $('qrModal').classList.add('hidden'); },
   downloadQR(){ try{ const a=document.createElement('a');
-      a.download='vyro-'+(this._qrUsername||'profile')+'-qr.png';
+      a.download='viloa-'+(this._qrUsername||'profile')+'-qr.png';
       a.href=$('qrCanvas').toDataURL('image/png');
       document.body.appendChild(a); a.click(); a.remove();
       toast('QR downloaded!');
@@ -1017,7 +1017,7 @@ const Lyra = {
       ? '✅ Lyra AI backend is connected. Describe your problem and I will guide you.'
       : 'ℹ️ AI backend is not set up yet (the owner needs to add AI_ENDPOINT in config.js — see README). Until then I help from the built-in support guide — a knowledge base, not fake AI.'; },
   greet(){ this.status(); if(this.greeted) return; this.greeted=true;
-    this.push('Namaste! Main Lyra hu, VYRO ki support assistant. 🙏\n'+
+    this.push('Namaste! Main Lyra hu, Viloa ki support assistant. 🙏\n'+
       'Account, video upload, follow, message request, story, settings ya caption — jis cheez me dikkat ho, upar wala button dabao ya apni problem likh do. Main step-by-step guide kar dungi.',false); },
   push(text, mine){ const box=$('lyraMessages');
     const img=text.match(/https:\/\/image\.pollinations\.ai\/\S+/);
@@ -1038,7 +1038,7 @@ const Lyra = {
         const headers={'Content-Type':'application/json','apikey':CFG.SUPABASE_ANON_KEY,
           'Authorization':'Bearer '+(CFG.AI_API_KEY||CFG.SUPABASE_ANON_KEY)};
         const r=await fetch(CFG.AI_ENDPOINT,{method:'POST',headers,
-          body:JSON.stringify({message:q, context:'VYRO support. Hinglish me step-by-step jawab do. Owner Sam @a8viiiiix, contact notxrocky007@gmail.com.'})});
+          body:JSON.stringify({message:q, context:'Viloa support. Hinglish me step-by-step jawab do. Owner Sam @a8viiiiix, contact notxrocky007@gmail.com.'})});
         if(!r.ok) throw new Error('Server ne '+r.status+' diya');
         const data=await r.json();
         $('lyraMessages').lastElementChild.remove();
@@ -1056,7 +1056,7 @@ const Lyra = {
     if(s.includes('kaise ho')||s.includes('kaisa hai')) return 'Main badhiya hu 😊';
     if(/password|number|email|address|personal|private|otp/.test(s)&&/(sam|owner|a8viiiiix|uska|unka|kisi)/.test(s))
       return 'Sorry, kisi ki personal details main nahi de sakti — privacy ke liye. 🙏';
-    if(s.includes('naam')||s.includes('kon ho')||s.includes('kaun ho')) return 'Mera naam Lyra hai, VYRO ki AI assistant. Har cheez me help karungi — sawal, caption, script, ideas, ya app ki dikkat.';
+    if(s.includes('naam')||s.includes('kon ho')||s.includes('kaun ho')) return 'Mera naam Lyra hai, Viloa ki AI assistant. Har cheez me help karungi — sawal, caption, script, ideas, ya app ki dikkat.';
     if(s.includes('thank')||s.includes('shukriya')||s.includes('dhanyavad')) return 'Welcome bhai 😊 Aur kuch chahiye to bas likh do.';
     if(s.includes('joke')||s.includes('hasao')) return 'Ek chhota sa joke — WiFi ne phone se kaha: "Tum bina mere adhoore ho", phone bola: "Aur tum bina password ke khule ho!" 😄';
     const math=s.match(/([\d.]+)\s*([+\-*/x])\s*([\d.]+)/);
@@ -1070,17 +1070,17 @@ const Lyra = {
       const prompt=q.replace(/image|photo|tasveer|bana|banao|generate|kar|karo|do/gi,'').trim()||'beautiful nature';
       return 'Ye rahi tumhari image 🎨\nhttps://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+'?width=1024&height=1024'; }
     if(s.includes('caption')) return 'Caption ke liye topic likho, main caption + hashtag bana dungi.';
-    if(s.includes('vyro')) return 'VYRO tumhari apni social website hai — reels, stories, messages, music, calling, sab ek jagah. Koi dikkat ho to batao, step-by-step bata dungi.';
+    if(s.includes('viloa')||s.includes('vyro')) return 'Viloa tumhari apni social website hai — reels, stories, messages, music, calling, sab ek jagah. Koi dikkat ho to batao, step-by-step bata dungi.';
     if(s.includes('reel')) return 'Reel ke liye: Create tab se video upload karo, Music page se gaana chuno, caption me hook pehle line me likho. Topic batao, script bana dungi.';
     if(s.includes('story')) return 'Story lagane ke liye Home par apni DP par + dabao, pic/video chuno, chaaho to gaana lagao, phir "Add story" dabao.';
     if(s.includes('message')||s.includes('chat')) return 'Message karne ke liye upar right corner wale ➤ icon par tap karo, dost ka naam chuno aur likho. Follow nahi kiya to message Request me jayega.';
     if(s.includes('follow')) return 'Follow karne ke liye Explore me username search karo, profile kholo aur Follow dabao.';
     if(s.includes('call')) return 'Call karne ke liye dost ki chat kholo, upar 📞 audio ya 🎥 video icon dabao.';
     if(s.includes('song')||s.includes('gaana')||s.includes('music')) return 'Gaane ke liye Explore se Music page kholo, search karo, Reel ya Story me lagao. Sirf licensed gaane milte hain.';
-    if(s.includes('sam')) return 'Sam VYRO ke creator hain, unka account @a8viiiiix hai, verified badge ke saath.';
+    if(s.includes('sam')) return 'Sam Viloa ke creator hain, unka account @a8viiiiix hai, verified badge ke saath.';
     if(s.includes('time')||s.includes('samay')) return 'Abhi time hai '+new Date().toLocaleTimeString('en-IN');
     if(s.includes('date')||s.includes('aaj')) return 'Aaj ki date hai '+new Date().toLocaleDateString('en-IN');
-    return `"${q}" — samajh gayi. Is par main ye kahungi: thoda aur detail batao to main sahi jawab dungi. VYRO ki dikkat ho to step-by-step guide kar dungi, caption/script/idea chahiye to topic likh do. ✦`; },
+    return `"${q}" — samajh gayi. Is par main ye kahungi: thoda aur detail batao to main sahi jawab dungi. Viloa ki dikkat ho to step-by-step guide kar dungi, caption/script/idea chahiye to topic likh do. ✦`; },
   mode(m){ this.greet();
     const hints={Brain:'Brain mode — koi bhi sawal puchho, samjha kar jawab dungi.',
       Code:'Code mode — batao kya banana hai, code likh dungi.',
@@ -1167,7 +1167,7 @@ const Owner = { render(){
 };
 
 
-/* ================= VYRO EXTRAS ================= */
+/* ================= VILOA EXTRAS ================= */
 const Theme={ toggle(){ const cur=document.documentElement.dataset.theme==='light'?'dark':'light';
   document.documentElement.dataset.theme=cur;
   try{localStorage.setItem('vyro_theme',cur)}catch(e){}
@@ -1184,7 +1184,7 @@ const Explore={ render(){ const el=$('exploreBox'); if(!el) return;
   el.innerHTML='<div class="skeleton"></div>';
   setTimeout(()=>{ const top=[...DB.videos].sort((a,b)=>
       DB.likes.filter(x=>x.video_id===b.id).length-DB.likes.filter(x=>x.video_id===a.id).length).slice(0,9);
-    el.innerHTML=top.length?`<h3>Trending on VYRO</h3><div class="grid">${top.map(v=>
+    el.innerHTML=top.length?`<h3>Trending on Viloa</h3><div class="grid">${top.map(v=>
       v.media_type==='photo'||v.media_type==='carousel'
       ?`<img loading="lazy" src="${esc((v.images||[v.url])[0])}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px" alt="">`
       :`<video src="${esc(v.url)}" preload="metadata" muted playsinline></video>`).join('')}</div>`
@@ -1751,9 +1751,9 @@ Chat.openRequest=function(id){ const r=(DB.requests||[]).find(x=>String(x.id)===
     <h2>${esc(u.username)}</h2></div>
     ${active?`<p class="req-note">${esc(active)}</p>`:''}
     <div class="req-detail-head">${avatarHTML(u)}<h3>${esc(u.name||u.username)}</h3>
-    <p class="muted">${esc(u.username)} · VYRO</p>
+    <p class="muted">${esc(u.username)} · Viloa</p>
     <p class="muted"><b style="color:#fff">${followers}</b> followers · <b style="color:#fff">${posts}</b> posts</p>
-    <p class="muted">You don't follow each other on VYRO</p></div>
+    <p class="muted">You don't follow each other on Viloa</p></div>
     <div class="req-actions">
       <button onclick="document.getElementById('reqPage').remove();Profile.render('${u.id}');App.go('profile')">View profile</button>
       <button onclick="Follow.toggle('${u.id}');this.textContent='Following'">Follow</button></div>
@@ -1824,7 +1824,7 @@ window.addEventListener('pagehide',()=>document.querySelectorAll('audio,video').
 // Notification ring
 if('Notification' in window && Notification.permission==='default') Notification.requestPermission();
 window.notifyRing=function(title){ try{ const a=new Audio('https://cdn.pixabay.com/audio/2022/03/10/audio_2c8a7a5c6e.mp3'); a.play(); }catch(e){}
-  if('Notification' in window && Notification.permission==='granted') new Notification('VYRO',{body:title}); };
+  if('Notification' in window && Notification.permission==='granted') new Notification('Viloa',{body:title}); };
 document.addEventListener('click',e=>{ if(e.target.closest('#threadTitle,#threadAvatar')){ const c=DB.conversations.find(x=>x.id===Chat.activeId); if(c&&!c.is_group){ const other=c.member_ids.find(id=>id!==me().id); if(other) Profile.open(other); } } });
 // Stop song when leaving story/note screens via bottom nav
 document.addEventListener('click',e=>{ if(e.target.closest('.bottom-nav,nav')) document.querySelectorAll('audio').forEach(a=>a.pause()); });

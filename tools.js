@@ -1,4 +1,4 @@
-// VYRO extra free tools — config.js me key bharo tabhi chalte hain, khaali = band.
+// Viloa extra free tools — config.js me key bharo tabhi chalte hain, khaali = band.
 (function(){
   const CFG = window.SAM_CONFIG || {};
   const load = src => { const s=document.createElement('script'); s.src=src; s.async=true; document.head.appendChild(s); };

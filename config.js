@@ -1,4 +1,4 @@
-// VYRO — configuration
+// Viloa — configuration
 // Permanent data ke liye apna Supabase project banao aur neeche dono values bharo.
 // README.md me exact steps diye hain. Jab tak ye khaali hain, site LOCAL PREVIEW
 // mode me chalegi (data sirf isi browser me rahega — permanent nahi hai).
@@ -9,7 +9,7 @@ window.SAM_CONFIG = {
   AI_API_KEY: "",          // SIRF public/anon-safe key ke liye. Asli secret AI key yahan MAT rakho — wo backend/Edge Function secret me rakho (README dekho).
   // ---- Music Hub (sirf licensed / CC music, copyright wala gaana nahi) ----
   JAMENDO_CLIENT_ID: "f6637e67",   // devportal.jamendo.com par free app bana kar client_id yahan bharo.
-                           // Free API sirf non-commercial use ke liye hai; VYRO monetize ho to
+                           // Free API sirf non-commercial use ke liye hai; Viloa monetize ho to
                            // licensing@jamendo.com se commercial quote lena hoga.
   OPENVERSE_CLIENT_ID: "", // Optional. Bina key bhi chalega (20/min, 200/day limit).
                            // Zyada limit ke liye api.openverse.org par client register karo.

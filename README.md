@@ -1,12 +1,12 @@
-# VYRO — Create. Connect. Explore. Dominate.
+# Viloa — Create. Connect. Explore. Dominate.
 
-> **Ye existing website ka updated VYRO version hai** — Sam (`@a8viiiiix`) ki bani hui
-> website (pehle Sam Social Studio / `sam-a8viiiiix.lovable.app`) ko hi VYRO brand me
+> **Ye existing website ka updated Viloa version hai** — Sam (`@a8viiiiix`) ki bani hui
+> website (pehle Sam Social Studio / `sam-a8viiiiix.lovable.app`) ko hi Viloa brand me
 > update kiya gaya hai. Alag dusri website nahi hai: Sam ka profile, skills
 > (Coding, Editing, Graphics Design, Gamer, App Design, AI Founder), `@a8viiiiix`,
-> videos / story / chat / account — sab preserve hai, upar VYRO brand + naye features hain.
+> videos / story / chat / account — sab preserve hai, upar Viloa brand + naye features hain.
 
-- **Brand:** VYRO · Tagline: *Create. Connect. Explore. Dominate.*
+- **Brand:** Viloa · Tagline: *Create. Connect. Explore. Dominate.*
 - **Logo:** Original SVG "V" monogram (kisi app ka logo nahi) + splash screen
 - **Colors:** Deep Black + Dark Graphite + Electric Purple + Neon Blue, Dark/Light toggle (◐)
 - **Owner:** Sam `@a8viiiiix` — Verified ✔ + Creator badge **sirf owner ko**
@@ -18,7 +18,7 @@
 | File | Kaam |
 |---|---|
 | `index.html` | Poori UI (Home/Explore/Create/Reels/Profile bottom nav) |
-| `styles.css` | VYRO theme, dark/light, splash, skeleton, reels snap |
+| `styles.css` | Viloa theme, dark/light, splash, skeleton, reels snap |
 | `app.js` | Saari logic + Aliza support knowledge base |
 | `config.js` | Supabase URL/anon key + AI endpoint placeholders |
 | `supabase/schema.sql` | Poora backend schema + RLS + storage buckets |
@@ -144,7 +144,7 @@ to call rukegi, surprise bill nahi aayega). Research: `workspace/research/vyro-c
   CC0/CC BY/CC BY-SA tracks dikhte hain (NC/ND filter). Setup:
   1. **Jamendo:** devportal.jamendo.com par free account + app banao, `client_id`
      `config.js` ke `JAMENDO_CLIENT_ID` me bharo. Free API sirf non-commercial
-     use ke liye hai; VYRO monetize ho to licensing@jamendo.com se quote lo.
+     use ke liye hai; Viloa monetize ho to licensing@jamendo.com se quote lo.
   2. **Openverse:** bina key chalega (20/min, 200/day). Zyada limit ke liye
      api.openverse.org par client register karke token `OPENVERSE_CLIENT_ID` me bharo.
   3. **Internet Archive:** koi key nahi, apne aap chalega.
@@ -176,7 +176,7 @@ dusre browser me login karke data dikhna chahiye (tabhi permanent confirm hoga).
 - Video trim/text export aur auto-captions backend processing mangte hain.
 
 ## Extra free tools (config.js placeholders)
-- **PWA install:** `manifest.webmanifest` + `sw.js` + VYRO icons ready hain. HTTPS par
+- **PWA install:** `manifest.webmanifest` + `sw.js` + Viloa icons ready hain. HTTPS par
   site kholo → browser menu → "Install app / Add to Home screen". Phone me app jaisa chalega.
 - **SEO / share:** Open Graph + Twitter meta tags index.html me lage hain.
 - **Push notification (OneSignal free):** onesignal.com par Web app banao → App ID

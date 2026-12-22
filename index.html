@@ -3,35 +3,35 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>VYRO — Create. Connect. Explore. Dominate.</title>
-<meta name="description" content="VYRO — Create. Connect. Explore. Dominate. The updated VYRO version of Sam @a8viiiiix's website.">
+<title>Viloa — Create. Connect. Explore. Dominate.</title>
+<meta name="description" content="Viloa — Create. Connect. Explore. Dominate. The updated Viloa version of Sam @a8viiiiix's website.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="VYRO">
-<meta property="og:title" content="VYRO — Create. Connect. Explore. Dominate.">
-<meta property="og:description" content="Reels, stories, chat and creator tools — join VYRO.">
+<meta property="og:site_name" content="Viloa">
+<meta property="og:title" content="Viloa — Create. Connect. Explore. Dominate.">
+<meta property="og:description" content="Reels, stories, chat and creator tools — join Viloa.">
 <meta property="og:image" content="icon-512.png">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="VYRO — Create. Connect. Explore. Dominate.">
-<meta name="twitter:description" content="Reels, stories, chat and creator tools — join VYRO.">
+<meta name="twitter:title" content="Viloa — Create. Connect. Explore. Dominate.">
+<meta name="twitter:description" content="Reels, stories, chat and creator tools — join Viloa.">
 <meta name="twitter:image" content="icon-512.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="VYRO">
+<meta name="apple-mobile-web-app-title" content="Viloa">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b0b12">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2306060a'/%3E%3Cpath d='M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z' fill='%238b5cf6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=169">
+<link rel="stylesheet" href="styles.css?v=170">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js" defer></script>
-<script src="config.js?v=169"></script>
+<script src="config.js?v=170"></script>
 </head>
 <body>
 <div id="splash" class="splash" aria-hidden="true">
   <svg viewBox="0 0 64 64" class="splash-logo"><rect width="64" height="64" rx="16" fill="#0a0a12"/><path d="M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z" fill="url(#vg)"/><defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
-  <div class="splash-name">VYRO</div><div class="splash-tag">Create. Connect. Explore. Dominate.</div>
+  <div class="splash-name">Viloa</div><div class="splash-tag">Create. Connect. Explore. Dominate.</div>
 </div>
 <script>try{document.documentElement.dataset.theme='dark'}catch(e){}
 /* Splash session-check tak rehta hai (login flash band); app.js boot na ho to
@@ -48,8 +48,8 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 <!-- ============ AUTH ============ -->
 <section id="authView" class="auth-view hidden">
   <div class="auth-card">
-    <svg viewBox="0 0 64 64" class="logo-svg" aria-label="VYRO logo"><rect width="64" height="64" rx="16" fill="#0a0a12"/><path d="M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z" fill="#8b5cf6"/></svg>
-    <h1 class="vyro-wordmark">VYRO</h1>
+    <svg viewBox="0 0 64 64" class="logo-svg" aria-label="Viloa logo"><rect width="64" height="64" rx="16" fill="#0a0a12"/><path d="M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z" fill="#8b5cf6"/></svg>
+    <h1 class="viloa-wordmark">Viloa</h1>
     <p class="tagline">Create. Connect. Explore. Dominate.</p>
 
     <form id="authForm" onsubmit="return Auth.submit(event)">
@@ -84,7 +84,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 <div id="appView" class="app hidden">
   <header class="topbar">
     <button class="icon-btn" onclick="document.getElementById('videoFile').click()" aria-label="Create">＋</button>
-    <button class="brand" onclick="App.go('home')">VYRO</button>
+    <button class="brand" onclick="App.go('home')">Viloa</button>
     <div class="top-actions">
       <button class="icon-btn" onclick="App.go('notifications')" aria-label="Notifications">♡<span id="notifBadge" class="badge hidden">0</span></button>
     </div>
@@ -261,7 +261,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
     </section>
     <!-- EXTERNAL DEPENDENCY FEATURES -->
     <section id="view-more" class="view hidden">
-      <h2 class="section-title">More on VYRO</h2>
+      <h2 class="section-title">More on Viloa</h2>
       <div id="moreBox"></div>
     </section>
     <!-- SETTINGS -->
@@ -440,7 +440,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
   <div class="modal-card center call-card">
     <div class="avatar big" id="incomingAvatar">?</div>
     <h3 id="incomingTitle">Incoming call</h3>
-    <p class="muted" id="incomingSub">Incoming VYRO call…</p>
+    <p class="muted" id="incomingSub">Incoming Viloa call…</p>
     <div class="call-actions">
       <button class="call-btn decline" onclick="Calls.declineIncoming()" aria-label="Decline">✕</button>
       <button class="call-btn accept" onclick="Calls.acceptIncoming()" aria-label="Accept">📞</button>
@@ -469,7 +469,7 @@ setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add(
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="tools.js?v=169"></script>
-<script src="app.js?v=169"></script>
+<script src="tools.js?v=170"></script>
+<script src="app.js?v=170"></script>
 </body>
 </html>
