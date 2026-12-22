@@ -1,482 +1,56 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Viloa — Create. Connect. Explore. Dominate.</title>
-<meta name="description" content="Viloa is a next-generation social platform for reels, stories, chat, live streaming and creator tools. Create. Connect. Explore. Dominate.">
-<meta name="keywords" content="Viloa, Viloa app, social media, reels, stories, chat, live streaming, creator studio, Lyra AI">
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="https://notxrocky007-beep.github.io/viloa/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Viloa">
-<meta property="og:url" content="https://notxrocky007-beep.github.io/viloa/">
-<meta property="og:title" content="Viloa — Create. Connect. Explore. Dominate.">
-<meta property="og:description" content="Reels, stories, chat and creator tools — join Viloa.">
-<meta property="og:image" content="https://notxrocky007-beep.github.io/viloa/logo.svg?v=173">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Viloa — Create. Connect. Explore. Dominate.">
-<meta name="twitter:description" content="Reels, stories, chat and creator tools — join Viloa.">
-<meta name="twitter:image" content="https://notxrocky007-beep.github.io/viloa/logo.svg?v=173">
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"Viloa","alternateName":"Viloa App","url":"https://notxrocky007-beep.github.io/viloa/","description":"Viloa is a next-generation social platform for reels, stories, chat, live streaming and creator tools."}
-</script>
-<link rel="manifest" href="manifest.webmanifest?v=173">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Viloa">
-<link rel="apple-touch-icon" href="logo.svg?v=173">
-<meta name="theme-color" content="#0b0b12">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2306060a'/%3E%3Cpath d='M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z' fill='%23ffffff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=173">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js" defer></script>
-<script src="config.js?v=173"></script>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/viloa/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Viloa — Create. Connect. Explore. Dominate.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Viloa">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22black%22/><text x=%2250%22 y=%2272%22 font-size=%2264%22 font-family=%22Arial%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22>V</text></svg>"/>
+
+  <title>Viloa — Create. Connect. Explore. Dominate.</title>
+  <link rel="manifest" href="manifest.json">
 </head>
 <body>
-<div id="splash" class="splash" aria-hidden="true">
-  <svg viewBox="0 0 64 64" class="splash-logo"><rect width="64" height="64" rx="16" fill="#0a0a12"/><path d="M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z" fill="#ffffff"/></svg>
-  <div class="splash-name">Viloa</div><div class="splash-tag">Create. Connect. Explore. Dominate.</div>
-</div>
-<script>try{document.documentElement.dataset.theme='dark'}catch(e){}
-/* Splash session-check tak rehta hai (login flash band); app.js boot na ho to
-   8 sec baad fallback: splash hatao, app na khula ho to login dikhao. */
-setTimeout(()=>{var el=document.getElementById('splash');if(el)el.classList.add('hide');
-  var app=document.getElementById('appView'),auth=document.getElementById('authView');
-  if(app&&auth&&app.classList.contains('hidden'))auth.classList.remove('hidden')},8000);</script>
-
-<div id="setupBanner" class="setup-banner hidden" role="alert">
-  ⚠️ <strong>Local Preview Mode:</strong> Supabase is not configured, so data is saved only in this browser — <strong>it is not permanent</strong>. For permanent data, set up Supabase using the README steps and add the URL + anon key in <code>config.js</code>.
-  <button class="banner-x" onclick="document.getElementById('setupBanner').classList.add('hidden')" aria-label="Dismiss">✕</button>
-</div>
-
-<!-- ============ AUTH ============ -->
-<section id="authView" class="auth-view hidden">
-  <div class="auth-card">
-    <svg viewBox="0 0 64 64" class="logo-svg" aria-label="Viloa logo"><rect width="64" height="64" rx="16" fill="#0a0a12"/><path d="M14 12 L32 52 L50 12 L40 12 L32 34 L24 12 Z" fill="#ffffff"/></svg>
-    <h1 class="viloa-wordmark">Viloa</h1>
-    <p class="tagline">Create. Connect. Explore. Dominate.</p>
-
-    <form id="authForm" onsubmit="return Auth.submit(event)">
-      <label id="nameField" class="field hidden">Full name
-        <input id="authName" type="text" autocomplete="name" placeholder="Your name">
-      </label>
-      <label class="field">Username
-        <input id="authUsername" type="text" autocomplete="username" placeholder="Username or email" pattern="[a-zA-Z0-9_.@]{3,60}">
-      </label>
-      <label id="emailField" class="field hidden">Email <span class="muted small">(optional)</span>
-        <input id="authEmail" type="email" autocomplete="email" placeholder="your@email.com">
-      </label>
-      <label class="field">Password
-        <input id="authPassword" type="password" autocomplete="current-password" placeholder="Password">
-      </label>
-      <p id="authError" class="error hidden"></p>
-      <button id="authSubmit" class="btn btn-gold" type="submit">Log in</button>
-    </form>
-
-    <div class="or"><span>or</span></div>
-    <button class="btn btn-google" onclick="Auth.google()">
-      <span class="g-mark">G</span> Log in with Google
-    </button>
-
-    <p class="auth-switch"><span id="authSwitchText">No account?</span>
-      <button type="button" class="link-btn" id="authSwitchBtn" onclick="AuthUI.toggle()">Create account</button>
-    </p>
-  </div>
-</section>
-
-<!-- ============ APP SHELL ============ -->
-<div id="appView" class="app hidden">
-  <header class="topbar">
-    <button class="icon-btn" onclick="document.getElementById('videoFile').click()" aria-label="Create"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg></button>
-    <button class="brand" onclick="App.go('home')">Viloa</button>
-    <div class="top-actions">
-      <button class="icon-btn" onclick="App.go('notifications')" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.8 5c1.7 0 3.2.9 4.2 2.3C13 5.9 14.5 5 16.2 5c2.4 0 4.3 2 4.3 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg><span id="notifBadge" class="badge hidden">0</span></button>
-    </div>
-  </header>
-
-  <main id="main">
-    <!-- HOME -->
-    <section id="view-home" class="view">
-      <div class="stories-row" id="storiesRow"></div>
-      <input type="file" id="storyFile" accept="image/*,video/*" class="hidden">
-      <div id="homeStats" class="home-stats" style="display:none"></div>
-      <div id="suggestedBox"></div>
-      <div id="feedList" class="feed"></div>
-    </section>
-
-    <!-- REELS -->
-    <section id="view-reels" class="view hidden"><div class="reels-top"><span>＋</span><strong>Reels</strong><span>Friends</span></div>
-      <div id="reelsList" class="reels"></div>
-    </section>
-
-    <!-- VIDEOS -->
-    <section id="view-videos" class="view hidden">
-      <h2 class="section-title">Create</h2>
-      <div class="upload-card">
-        <h3>🎬 Upload a video</h3>
-        <p class="muted small">Choose a file from your gallery (URLs are not supported). MP4/WebM/MOV, max 100 MB.</p>
-        <input type="file" id="videoFile" accept="video/*,image/*" onchange="App.go('videos')">
-        <input type="text" id="videoTitle" placeholder="Write a title / caption… #hashtags work too" maxlength="200">
-        <label class="muted small">Thumbnail (optional, photo) <input type="file" id="videoThumb" accept="image/*"></label>
-        <label class="muted small">Photo / carousel post (1 or more photos) <input type="file" id="photoFiles" accept="image/*" multiple></label>
-        <button class="btn btn-ghost" onclick="Posts.createPhoto()">Post photo / carousel</button>
-        <p class="muted small">Editor: crop • filter • text when sending/posting a photo. Video trim/speed is preview-level in the browser (below). Auto-captions need a speech-to-text service (like Whisper) on the backend — see README, no fake claims.</p>
-        <div class="editor-tools">
-          <button class="btn btn-small btn-ghost" onclick="VideoEditor.trim()">✂️ Trim (start/end sec)</button>
-          <button class="btn btn-small btn-ghost" onclick="VideoEditor.speed()">⏩ Speed</button>
-          <button class="btn btn-small btn-ghost" onclick="VideoEditor.text()">T Text overlay note</button>
-        </div>
-        <div class="progress hidden" id="uploadProgressWrap"><div id="uploadProgress" class="progress-bar"></div></div>
-        <p id="uploadStatus" class="muted small"></p>
-        <button class="btn btn-gold" onclick="Videos.upload()">Upload</button>
-        <div id="selectedAudioBox"></div>
-        <button class="btn btn-ghost" onclick="App.go('music')">🎵 Music Hub — choose a licensed song for your reel</button>
-      </div>
-      <div id="videosGrid" class="video-cards"></div>
-    </section>
-
-    <!-- CHAT -->
-    <section id="view-chat" class="view hidden">
-      <div class="row-between msg-top"><strong><span id="chatUsername">Messages</span></strong>
-        <span><button class="icon-btn" onclick="Chat.openGroupModal()" aria-label="New message">✎</button></span></div>
-      <input type="search" id="chatSearch" class="chat-search" placeholder="Search or ask Lyra AI" oninput="Chat.renderList()">
-      <div id="notesRow" class="notes-row"></div>
-      <div class="row-between"><strong>Messages</strong><span style="color:#60a5fa;font-weight:700" id="requestsLabel" onclick="Chat.showRequests()">Requests</span></div>
-      <div id="chatRequests" style="display:none"></div>
-      <div id="chatList" class="chat-list"></div>
-      <div id="chatThread" class="chat-thread hidden">
-        <div class="row-between thread-head">
-          <span class="thread-user"><button class="icon-btn" onclick="Chat.closeThread()" aria-label="Back">←</button>
-          <span id="threadAvatar"></span><strong id="threadTitle"></strong></span>
-          <span class="call-btns">
-            <button class="icon-btn" onclick="Calls.start('audio')" aria-label="Audio call" title="Audio call">📞</button>
-            <button class="icon-btn" onclick="Calls.start('video')" aria-label="Video call" title="Video call">🎥</button>
-          </span>
-        </div>
-        <div id="pinnedBox"></div>
-        <div id="threadMessages" class="thread-messages"></div>
-        <div class="quick-help" id="smartReplies"></div>
-        <div class="quick-help" id="emojiRow"></div>
-        <div class="composer">
-          <label class="cam-btn" title="Photo/video from gallery">📷
-            <input type="file" id="chatMedia" accept="image/*,video/*" class="hidden">
-          </label>
-          <input type="text" id="chatInput" placeholder="Message..." onkeydown="if(event.key==='Enter')Chat.sendText()">
-          <button class="icon-btn" onclick="Chat.voiceNote()" title="Voice message">🎙</button>
-          <label class="icon-btn" title="Gallery">🖼<input type="file" accept="image/*,video/*" class="hidden" onchange="Chat.sendMedia(this.files[0])"></label>
-          <button class="icon-btn" onclick="Chat.sendText()" title="Send">➤</button>
-          <select id="viewLimit" title="View limit" class="hidden">
-            <option value="0">Normal</option><option value="1">View once</option><option value="2">View twice</option>
-          </select>
-        </div>
-      </div>
-    </section>
-
-    <!-- MUSIC HUB -->
-    <section id="view-music" class="view hidden">
-      <input type="search" id="musicSearch" class="song-search" placeholder="🔍 Search..."
-        onkeydown="if(event.key==='Enter')Music.search()">
-      <div class="tabs song-tabs" id="musicSourceTabs"></div>
-      <div class="quick-help hidden" id="musicChips"></div>
-      <div id="musicStatus" class="muted small"></div>
-      <div id="musicList"></div>
-      <div id="miniPlayer" class="mini-player hidden">
-        <strong id="miniTitle"></strong>
-        <span><button class="icon-btn" onclick="Music.prev()">⏮</button>
-        <button class="icon-btn" onclick="Music.togglePlay()" id="miniPlay">⏸</button>
-        <button class="icon-btn" onclick="Music.next()">⏭</button>
-        <button class="icon-btn" onclick="Music.shuffle()">🔀</button></span>
-      </div>
-      <audio id="musicPlayer" controls preload="none" class="music-player hidden"></audio>
-    </section>
-
-    <!-- SEARCH -->
-    <section id="view-search" class="view hidden">
-      <div id="exploreBox"></div>
-      
-      <input type="search" id="searchInput" class="search-box" placeholder="Search" oninput="Search.run(this.value)">
-      <div id="searchResults"></div>
-    </section>
-
-    <!-- NOTIFICATIONS -->
-    <section id="view-notifications" class="view hidden">
-      <div class="row-between"><button class="icon-btn" onclick="App.go('home')">←</button><strong style="font-size:24px">Notifications</strong><span>🔕</span></div><div class="row" style="gap:14px;padding:16px 0"><span class="avatar" style="width:64px;height:64px;background:#26292e;display:grid;place-items:center;font-size:28px">✓</span><span><strong>You're all caught up</strong></span></div><h3>Today</h3>
-      <div id="notifList"></div>
-    </section>
-
-    <!-- ALIZA -->
-    <section id="view-lyra" class="view hidden">
-      <div class="lyra-hero">
-        <div class="lyra-orb" id="lyraOrb">✦</div>
-        <div><button class="btn btn-gold btn-small" id="lyraVoiceBtn" onclick="Lyra.voiceChat()">🎙 Start voice chat</button></div>
-        <h2>LYRA AI</h2>
-        <p class="muted small" id="lyraWelcome">Hi! I'm Lyra, your personal AI.</p>
-        <p class="muted small" id="lyraStatus"></p>
-        <div class="lyra-modes hidden">
-          <button onclick="Lyra.mode('Brain')">🧠 Brain</button>
-          <button onclick="Lyra.mode('Code')">💻 Code</button>
-          <button onclick="Lyra.mode('Voice')">🎙 Voice</button>
-          <button onclick="Lyra.mode('Research')">🔎 Research</button>
-          <button onclick="Lyra.mode('Creative')">🎨 Creative</button>
-          <button onclick="Lyra.mode('Vision')">👁 Vision</button>
-          <button onclick="Lyra.mode('Agent')">🤖 Agent</button>
-        </div>
-        <div class="lyra-cards hidden">
-          <div>🧠<strong>Smart answers</strong><span>Hindi • English • Hinglish</span></div>
-          <div>💻<strong>Code help</strong><span>Website • app • debug</span></div>
-          <div>🎬<strong>Reel studio</strong><span>Script • caption • ideas</span></div>
-          <div>🎙<strong>Voice chat</strong><span>Speak, listen, get things done</span></div>
-        </div>
-      </div>
-      <div class="quick-help hidden" aria-label="Quick help">
-        <button class="action-btn" onclick="Lyra.topic('account')">👤 Account</button>
-        <button class="action-btn" onclick="Lyra.topic('video')">🎬 Video upload</button>
-        <button class="action-btn" onclick="Lyra.topic('follow')">➕ Follow</button>
-        <button class="action-btn" onclick="Lyra.topic('request')">📩 Message request</button>
-        <button class="action-btn" onclick="Lyra.topic('story')">⭕ Story</button>
-        <button class="action-btn" onclick="Lyra.topic('settings')">⚙️ Settings</button>
-        <button class="action-btn" onclick="Lyra.topic('caption')">✍️ Caption/Hashtag</button>
-        <button class="action-btn" onclick="Lyra.creative('ideas')">💡 Content ideas</button>
-        <button class="action-btn" onclick="Lyra.creative('script')">🎬 Reel script</button>
-        <button class="action-btn" onclick="Lyra.creative('subtitles')">💬 Subtitles help</button>
-        <button class="action-btn" onclick="Lyra.creative('translation')">🌐 Translation</button>
-      </div>
-      <div id="lyraMessages" class="thread-messages lyra-box"></div>
-      <div class="composer">
-        <input type="text" id="lyraInput" placeholder="Ask anything — Hindi, English, Hinglish…" onkeydown="if(event.key==='Enter')Lyra.send()">
-        <button class="icon-btn" onclick="Lyra.voiceIn()" title="Ask by voice">🎙</button>
-        <button class="icon-btn" onclick="Lyra.speakLast()" title="Listen to the answer">🔊</button>
-        <button class="btn btn-gold btn-small" onclick="Lyra.send()">Send</button>
-      </div>
-      <input type="hidden" id="captionTopic"><pre id="captionOut" class="hidden"></pre>
-    </section>
-
-    <!-- ACCOUNT / PROFILE -->
-    <section id="view-account" class="view hidden">
-      <div id="profileBox"></div>
-    </section>
-
-    <!-- CREATOR DASHBOARD -->
-    <section id="view-dashboard" class="view hidden">
-      <h2 class="section-title">Creator Dashboard</h2>
-      <div id="dashboardBox"></div>
-      <canvas id="dashChart" width="520" height="240" class="dash-chart"></canvas>
-      <p class="muted small">The chart uses your local/Supabase data (real view numbers will appear after view tracking is set up in Supabase).</p>
-    </section>
-    <!-- EXTERNAL DEPENDENCY FEATURES -->
-    <section id="view-more" class="view hidden">
-      <h2 class="section-title">More on Viloa</h2>
-      <div id="moreBox"></div>
-    </section>
-    <!-- SETTINGS -->
-    <section id="view-settings" class="view hidden">
-      <h2 class="section-title">Settings</h2>
-      <div class="upload-card">
-        <p><strong>Contact / Support:</strong><br>
-        <a href="mailto:notxrocky007@gmail.com">notxrocky007@gmail.com</a></p>
-        <p class="muted small" id="settingsMode"></p>
-        <button class="btn btn-ghost" onclick="App.go('dashboard')">📊 Creator Dashboard</button>
-        <button class="btn btn-ghost" onclick="Profile.showQR(me()&&me().id)">▦ My QR code</button>
-        <button class="btn btn-ghost" onclick="Profile.tab='Saved';App.go('profile');Profile.render(me()&&me().id)">🔖 Saved</button>
-        <button class="btn btn-ghost" onclick="Profile.togglePrivate()">🔒 Private / Public account</button>
-        <button class="btn btn-ghost" onclick="App.go('more')">🎙️ Live / Calling / Communities / Music</button>
-        <button class="btn btn-ghost" onclick="Theme.toggle()">◐ Switch dark / light mode</button>
-        <button class="btn btn-danger" onclick="Auth.logout()">Log out</button>
-      </div>
-      <div id="ownerPanel"></div>
-    </section>
-  </main>
-
-  <nav class="bottom-nav" aria-label="Main">
-    <button data-nav="home" class="nav-btn active" onclick="App.go('home')" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></button>
-    <button data-nav="search" class="nav-btn" onclick="App.go('search')" aria-label="Discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></button>
-    <button data-nav="chat" class="nav-btn nav-dm" onclick="App.go('chat')" aria-label="Messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10.5 13.5"/><path d="M21 3 14 21l-3.5-7.5L3 10z"/></svg></button>
-    <button data-nav="reels" class="nav-btn" onclick="App.go('reels')" aria-label="Reels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m10 8.5 6 3.5-6 3.5z"/></svg></button>
-    <button data-nav="account" class="nav-btn" onclick="App.go('account',true)" aria-label="Profile"><span id="navAvatar">👤</span></button>
-  </nav>
-</div>
-
-<!-- ============ MODALS / DRAWERS ============ -->
-<div id="storyComposer" class="modal hidden">
-  <div class="modal-card story-card">
-    <div class="row-between"><strong>⭕ Add story</strong>
-      <button class="icon-btn" onclick="Stories.cancelComposer()">✕</button></div>
-    <div style="position:relative"><div id="storyComposerMedia" class="story-media"></div>
-    <div class="story-tools"><button onclick="Stories.addText()">Aa</button><button onclick="toast('Sticker')">😊</button><button onclick="Stories.pickSong()">🎵</button><button onclick="toast('Draw')">✏️</button></div>
-    <div id="storyTextOverlay" class="story-text-overlay"></div></div>
-    <div class="filter-circles">
-<button onclick="Stories.filter('none')">Normal</button>
-<button onclick="Stories.filter('grayscale(1)')">B&W</button>
-<button onclick="Stories.filter('sepia(.7)')">Vintage</button>
-<button onclick="Stories.filter('saturate(1.8)')">Vivid</button>
-<button onclick="Stories.filter('brightness(1.2)')">Bright</button>
-<button onclick="Stories.filter('hue-rotate(40deg)')">Warm</button>
-<button onclick="Stories.filter('contrast(1.3) saturate(.8)')">Cinematic</button>
-<button onclick="Stories.filter('brightness(.8) contrast(1.2)')">Dark</button>
-<button onclick="Stories.filter('sepia(.4) brightness(1.1)')">Golden</button>
-<button onclick="Stories.filter('hue-rotate(-30deg) saturate(1.5)')">Neon</button>
-<button onclick="Stories.filter('brightness(1.15) saturate(.7)')">Dreamy</button></div>
-<div class="filter-tabs"><span>Recents</span><span>Favorites</span><strong>For You</strong><span>Holidays</span><span>Aesthetic</span></div>
-    <input id="storyCaption" placeholder="Add a caption..." style="width:100%;background:none;border:0;color:#fff;padding:10px">
-    <div id="storyComposerSong"></div>
-    <div class="row-between">
-      <button class="btn btn-ghost btn-small" onclick="Stories.cancelComposer()">Cancel</button>
-      <button class="btn btn-ghost btn-small" onclick="Stories.publish()">Your story</button>
-      <button class="btn btn-ghost btn-small" onclick="Stories.publish()">⭐ Close Friends</button>
-      <button class="btn btn-gold btn-small" onclick="Stories.publish()">➤</button>
-    </div>
-    <p class="muted small">Your story is visible for 24 hours. Songs come only from Music Hub copyright-free / licensed sources, with name + artist credit on the sticker.</p>
-  </div>
-</div>
-
-<div id="followListModal" class="modal hidden">
-  <div class="modal-card">
-    <div class="row-between"><strong id="followListTitle">Followers</strong>
-      <button class="icon-btn" onclick="FollowList.close()">✕</button></div>
-    <div id="followListBody"></div>
-  </div>
-</div>
-
-<div id="storyViewer" class="modal hidden">
-  <div class="modal-card story-card">
-    <div class="row-between"><strong id="storyOwner"></strong>
-      <button class="icon-btn" onclick="Stories.close()">✕</button></div>
-    <div id="storyMedia" class="story-media"></div>
-    <div id="storySong"></div>
-    <audio id="storyAudioPlayer" preload="none" class="hidden"></audio>
-    <div class="row-between">
-      <button class="btn btn-ghost btn-small" onclick="Stories.prev()">← Previous</button>
-      <button id="storyMuteBtn" class="btn btn-ghost btn-small hidden" onclick="Stories.toggleMute()">🔊 Mute</button>
-      <button id="storyLikeBtn" class="btn btn-gold btn-small" onclick="Stories.like()">🤍 Like</button>
-      <button id="storyDeleteBtn" class="btn btn-danger btn-small hidden" onclick="Stories.deleteMine()">🗑 Delete</button>
-      <button class="btn btn-ghost btn-small" onclick="Stories.next()">Next →</button></div>
-    <div class="editor-tools">
-      <button class="action-btn" onclick="Stories.react('🔥')">🔥</button>
-      <button class="action-btn" onclick="Stories.react('❤️')">❤️</button>
-      <button class="action-btn" onclick="Stories.react('😂')">😂</button>
-      <button class="action-btn" onclick="Stories.poll()">📊 Poll</button>
-      <button class="action-btn" onclick="Stories.question()">❓ Question</button>
-    </div>
-    <div class="composer"><input type="text" id="storyReply" placeholder="Reply to story…">
-      <button class="btn btn-gold btn-small" onclick="Stories.reply()">Send</button></div>
-    <p class="muted small">Close Friends / Highlights / privacy are managed from your profile (in local preview the list stays in this browser; the Supabase schema is ready for permanent data).</p>
-    <div class="row-between" style="display:none">
-    </div>
-  </div>
-</div>
-
-<div id="commentsDrawer" class="drawer hidden">
-  <div class="drawer-card">
-    <div class="row-between"><strong>Comments</strong>
-      <button class="icon-btn" onclick="Comments.close()">✕</button></div>
-    <div id="commentsList" class="comments-list"></div>
-    <div class="composer">
-      <input type="text" id="commentInput" placeholder="Add a comment…" onkeydown="if(event.key==='Enter')Comments.add()">
-      <button class="btn btn-gold btn-small" onclick="Comments.add()">Post</button>
-    </div>
-  </div>
-</div>
-
-<div id="editProfileModal" class="modal hidden">
-  <div class="modal-card edit-card">
-    <div class="row-between"><button class="icon-btn" onclick="Profile.closeEditProfile()">←</button><strong>Edit profile</strong><span></span></div>
-    <p class="center" style="color:#8ab4ff">Edit picture or avatar</p>
-    <label class="field">Name<input id="editName" type="text" maxlength="60"></label>
-    <label class="field">Username<input id="editUsername" type="text"></label>
-    <label class="field">Pronouns<input id="editPronouns" type="text"></label>
-    <label class="field">Bio<input id="editBio" type="text" maxlength="160"></label>
-    <p id="editBioNote" class="muted small hidden"></p>
-    <div class="row-between"><span>Links</span><span class="muted">Add link</span></div>
-    <label class="field">Link<input id="editLink" type="url" maxlength="200" placeholder="https://…"></label>
-    <div class="row-between"><span>Banners<br><small class="muted">Add music, profiles and more.</small></span><span>1</span></div>
-    <label class="field">Gender<select id="editGender"><option>Prefer not to say</option><option>Female</option><option>Male</option></select></label>
-    <p>Reorder grid</p>
-    <p style="color:#8ab4ff">Switch to professional account</p>
-    <p style="color:#8ab4ff">Personal information settings</p>
-    <button class="btn btn-gold" onclick="Profile.saveEditProfile()">Save</button>
-  </div>
-</div>
-
-<div id="qrModal" class="modal hidden">
-  <div class="modal-card center">
-    <div class="row-between"><strong id="qrTitle">Profile QR</strong>
-      <button class="icon-btn" onclick="Profile.closeQR()">✕</button></div>
-    <canvas id="qrCanvas" width="240" height="240"></canvas>
-    <p id="qrUrl" class="muted small break"></p>
-    <button class="btn btn-gold btn-small" onclick="Profile.downloadQR()">Download QR</button>
-  </div>
-</div>
-
-<div id="groupModal" class="modal hidden">
-  <div class="modal-card">
-    <div class="row-between"><strong>Create group</strong>
-      <button class="icon-btn" onclick="Chat.closeGroupModal()">✕</button></div>
-    <input type="text" id="groupName" placeholder="Group name">
-    <p class="muted small">Choose members:</p>
-    <div id="groupMembers"></div>
-    <button class="btn btn-gold" onclick="Chat.createGroup()">Create group</button>
-  </div>
-</div>
-
-<div id="editorModal" class="modal hidden">
-  <div class="modal-card">
-    <div class="row-between"><strong>Edit photo</strong>
-      <button class="icon-btn" onclick="Editor.close()">✕</button></div>
-    <canvas id="editorCanvas" class="editor-canvas"></canvas>
-    <div class="editor-tools">
-      <button class="btn btn-small btn-ghost" onclick="Editor.filter('none')">Normal</button>
-      <button class="btn btn-small btn-ghost" onclick="Editor.filter('grayscale(1)')">B&amp;W</button>
-      <button class="btn btn-small btn-ghost" onclick="Editor.filter('sepia(.7)')">Sepia</button>
-      <button class="btn btn-small btn-ghost" onclick="Editor.filter('saturate(1.8)')">Vivid</button>
-      <button class="btn btn-small btn-ghost" onclick="Editor.cropSquare()">Square crop</button>
-      <button class="btn btn-small btn-ghost" onclick="Editor.rotate()">Rotate</button>
-    </div>
-    <div class="composer">
-      <input type="text" id="editorText" placeholder="Add text to the photo…">
-      <button class="btn btn-small btn-gold" onclick="Editor.addText()">Add text</button>
-    </div>
-    <button class="btn btn-gold" onclick="Editor.send()">Send edited photo</button>
-  </div>
-</div>
-
-<!-- ============ CALLING (LiveKit) ============ -->
-<div id="incomingCall" class="modal hidden">
-  <div class="modal-card center call-card">
-    <div class="avatar big" id="incomingAvatar">?</div>
-    <h3 id="incomingTitle">Incoming call</h3>
-    <p class="muted" id="incomingSub">Incoming Viloa call…</p>
-    <div class="call-actions">
-      <button class="call-btn decline" onclick="Calls.declineIncoming()" aria-label="Decline">✕</button>
-      <button class="call-btn accept" onclick="Calls.acceptIncoming()" aria-label="Accept">📞</button>
-    </div>
-    <p class="muted small">Decline&nbsp;&nbsp;&nbsp;&nbsp;Accept</p>
-  </div>
-</div>
-
-<div id="callScreen" class="modal hidden">
-  <div class="modal-card call-card">
-    <div class="row-between"><strong id="callTitle">Call</strong>
-      <span class="muted small" id="callStatus">Connecting…</span></div>
-    <div id="callStage" class="call-stage">
-      <div id="remoteGrid" class="remote-grid"></div>
-      <div id="localPreview" class="local-preview"></div>
-      <div id="callWait" class="call-wait">⏳ Waiting for them to join…</div>
-    </div>
-    <div class="call-actions">
-      <button id="muteBtn" class="call-btn" onclick="Calls.toggleMute()" aria-label="Mute">🎙️</button>
-      <button id="camBtn" class="call-btn" onclick="Calls.toggleCamera()" aria-label="Camera">🎥</button>
-      <button class="call-btn decline" onclick="Calls.end('ended')" aria-label="End call">📞</button>
-    </div>
-    <p class="muted small center">Mute&nbsp;&nbsp;Camera&nbsp;&nbsp;End call</p>
-  </div>
-</div>
-
-<div id="toast" class="toast hidden"></div>
-
-<script src="tools.js?v=173"></script>
-<script src="app.js?v=173"></script>
+  <script>
+    // Pehle service worker lagao (fonts/icons base64 se milte hain), fir app chalao.
+    (async () => {
+      try {
+        if ('serviceWorker' in navigator) {
+          await navigator.serviceWorker.register('viloa-sw.js');
+          if (!navigator.serviceWorker.controller && !sessionStorage.getItem('viloa-sw')) {
+            sessionStorage.setItem('viloa-sw', '1');
+            location.reload();
+            return;
+          }
+        }
+      } catch (e) {}
+      const s = document.createElement('script');
+      s.src = 'flutter_bootstrap.js';
+      s.async = true;
+      document.body.appendChild(s);
+    })();
+  </script>
 </body>
 </html>
