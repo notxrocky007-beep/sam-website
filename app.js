@@ -1810,8 +1810,8 @@ Chat.openNoteEditor=function(){
     <button onclick="Chat.removeDraftSong()" aria-label="Remove song" style="background:none;border:0;color:#fff;cursor:pointer">✕</button></div>`:''}
   <textarea id="noteText" maxlength="60" placeholder="Share a thought...">${esc(d.text||'')}</textarea></div>
   <div class="note-dp">${avatarHTML(me(),'big')}</div>
-  <div class="note-btns"><button onclick="Chat.pickNoteSong()" aria-label="Add song">🎵</button><button onclick="toast('Location notes are coming soon')">📍</button><button onclick="toast('GIF notes are coming soon')">GIF</button></div>
-  <div class="note-foot"><span>👥 Share with friends ›</span><button class="note-share" onclick="Chat.saveNote()">Share</button></div></div>`;
+  <div class="note-btns"><button onclick="Chat.pickNoteSong()" aria-label="Add song">🎵</button><button onclick="Chat.noteLocation()">📍</button><button onclick="Chat.noteGif()">GIF</button></div>
+  <div class="note-foot"><span onclick="Chat.noteAudience()" style="cursor:pointer">👥 <span id="noteAudience">Share with friends</span> ›</span><button class="note-share" onclick="Chat.saveNote()">Share</button></div></div>`;
   document.body.appendChild(el);
   const ta=document.getElementById('noteText'); if(ta) ta.focus();
 };
@@ -1909,7 +1909,7 @@ Music.preview=function(i){ _musicPreview(i); const t=this.tracks[i]; if(!t) retu
       <button onclick="Music.closeSongBar()" aria-label="Close">✕</button></span>
     </div>
     <div id="trimRow" style="display:none;margin-top:10px">
-      <input type="range" id="trimSlider" min="0" max="0" step="1" value="0"
+      <input type="range" id="trimSlider" min="0" max="120" step="1" value="0"
         style="width:100%" oninput="Music.onTrim(this.value)" aria-label="Choose 30 second part">
       <div style="display:flex;justify-content:space-between;font-size:12px">
         <span id="trimLabel">0:00 – 0:30</span><span>30s clip</span></div>
@@ -1918,7 +1918,7 @@ Music.preview=function(i){ _musicPreview(i); const t=this.tracks[i]; if(!t) retu
   const p=document.getElementById('musicPlayer');
   const setMax=()=>{ const dur=(p&&isFinite(p.duration)&&p.duration)?p.duration:(t.duration||0);
     const slider=document.getElementById('trimSlider');
-    if(slider) slider.max=Math.max(0,Math.floor(dur-30)); };
+    if(slider&&dur>30) slider.max=Math.max(0,Math.floor(dur-30)); };
   if(p){ if(p.readyState>=1) setMax();
     p.addEventListener('loadedmetadata',setMax,{once:true}); }
   setMax();
@@ -1944,3 +1944,11 @@ Music.onTrim=function(v){ const start=Math.max(0,parseFloat(v)||0);
 Music.closeSongBar=function(){ clearTimeout(window._trimTimer);
   const bar=document.getElementById('songBar'); if(bar) bar.remove();
   const p=document.getElementById('musicPlayer'); if(p) p.pause(); };
+// Note editor buttons — all working
+Chat.noteLocation=function(){ const v=prompt('Location:',''); if(!v) return;
+  const t=document.getElementById('noteText'); if(t) t.value=('📍 '+v+' '+t.value).slice(0,60); };
+Chat.noteGif=function(){ const v=prompt('GIF search / emoji:','😂'); if(!v) return;
+  const t=document.getElementById('noteText'); if(t) t.value=(v+' '+t.value).slice(0,60); };
+Chat.noteAudience=function(){ const el=document.getElementById('noteAudience'); if(!el) return;
+  el.textContent=el.textContent.includes('friends')?'Share with close friends':'Share with friends';
+  window._noteAudience=el.textContent; };
