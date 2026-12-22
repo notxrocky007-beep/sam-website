@@ -572,15 +572,28 @@ const Profile = {
   closeEditProfile(){ $('editProfileModal').classList.add('hidden'); },
   async saveEditProfile(){ const m=me(); if(!m) return;
     const owner=isOwnerUser(m);
-    const name=$('editName').value.trim().slice(0,60); const un=$('editUsername').value.trim().toLowerCase(); if(un&&un!==m.username){ if(DB.users.some(u=>u.id!==m.id&&u.username.toLowerCase()===un)){toast('That username is taken.');return;} m.username=un; }
-    if(name) m.name=name;
-    if(!owner){ m.bio=$('editBio').value.trim().slice(0,160);
-      const link=$('editLink').value.trim().slice(0,200);
-      m.links=link?[link]:[]; }
+    const name=$('editName').value.trim().slice(0,60)||m.name;
+    const un=$('editUsername').value.trim().toLowerCase()||m.username;
+    if(!/^[a-z0-9_.]{3,30}$/.test(un)){ toast('Username: 3-30 letters, numbers, dot or underscore.'); return; }
+    if(DB.users.some(u=>u.id!==m.id&&u.username.toLowerCase()===un)){ toast('That username is taken.'); return; }
+    const bio=owner?INSTAGRAM_URL:$('editBio').value.trim().slice(0,160);
+    const link=$('editLink').value.trim().slice(0,200);
+    const links=owner?[]:(link?[link]:[]);
+    // Server pehle confirm kare, tabhi local badlo — warna profile me
+    // change dikhta tha par data (Supabase) me username purana reh jata tha.
+    if(sb){
+      if(un!==m.username){
+        const {data:dup,error:dupErr}=await sb.from('profiles')
+          .select('id').eq('username',un).neq('id',m.id).maybeSingle();
+        if(dupErr){ toast('Username check nahi hua: '+dupErr.message); return; }
+        if(dup){ toast('That username is taken.'); return; } }
+      const {data:rows,error}=await sb.from('profiles')
+        .update({username:un,name,bio,links}).eq('id',m.id).select('id,username');
+      if(error){ toast('Profile data me save nahi hua: '+error.message); return; }
+      if(!rows||!rows.length||rows[0].username!==un){
+        toast('Profile data me save nahi hua — server ne koi row update nahi ki. Dobara login karke try karo.'); return; } }
+    m.username=un; m.name=name; m.bio=bio; m.links=links;
     save(); this.closeEditProfile(); this.render(m.id);
-    if(sb){ const {error}=await sb.from('profiles')
-      .update(owner?{name:m.name}:{name:m.name,bio:m.bio,links:m.links}).eq('id',m.id);
-      if(error){ toast('Profile saved here but not on the server — check your connection and save again.'); return; } }
     toast('Profile updated!'); },
   async share(userId){ const u=userById(userId); const url=this.profileURL(u);
     try{ if(navigator.share) await navigator.share({title:'@'+u.username+' — Viloa',url});
