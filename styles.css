@@ -488,3 +488,11 @@ body:has(#view-chat:not(.hidden)) .topbar{display:none}
 #songBar button{background:none;border:0;color:#fff;font-size:24px}
 #navAvatar .avatar{width:30px;height:30px;border-radius:50%;object-fit:cover}
 .reels-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:16px 20px;color:#fff;font-size:22px;z-index:5;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.notes-row{display:flex;gap:18px;overflow-x:auto;padding:14px 4px}
+.note-item{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:92px}
+.note-bubble{background:#26292e;border-radius:18px;padding:10px 12px;font-size:13px;max-width:110px;min-height:44px;display:grid;place-items:center;text-align:center}
+.note-item .avatar.big,.note-item .avatar{width:84px;height:84px;border-radius:50%;object-fit:cover}
+.chat-ava{position:relative;display:inline-block}
+.green-dot{position:absolute;right:2px;bottom:2px;width:16px;height:16px;background:#22c55e;border:3px solid #000;border-radius:50%}
+.unread-dot{width:10px;height:10px;background:#3b82f6;border-radius:50%;flex:none}
+.chat-item.unread strong,.chat-item.unread p{font-weight:800;color:#fff}

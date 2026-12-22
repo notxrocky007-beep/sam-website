@@ -744,10 +744,12 @@ const Chat = { activeId:null,
     $('chatList').innerHTML=shown.length?shown.map(c=>{
       const last=[...DB.messages].reverse().find(m=>m.conversation_id===c.id);
       const other=c.is_group?null:userById(c.member_ids.find(id=>id!==me().id));
-      return `<button class="chat-item" onclick="Chat.openThread('${c.id}')">
-        ${c.is_group?'<div class="avatar">👥</div>':avatarHTML(other)}
+      const unread=last&&last.sender_id!==me().id&&!last.read;
+      const active=other&&other.last_seen&&(Date.now()-new Date(other.last_seen).getTime()<5*60*1000);
+      return `<button class="chat-item ${unread?'unread':''}" onclick="Chat.openThread('${c.id}')">
+        <span class="chat-ava">${c.is_group?'<div class="avatar">👥</div>':avatarHTML(other)}${active?'<span class="green-dot"></span>':''}</span>
         <div class="grow"><strong>${esc(other?(other.name||other.username):this.convTitle(c))}</strong>
-        <p>${last?esc(last.body||'📎 Media'):'Send a message'}</p></div></button>`; }).join('')
+        <p>${last?esc(last.body||'📎 Media'):'Send a message'}</p></div>${unread?'<span class="unread-dot"></span>':''}</button>`; }).join('')
       :`<div class="empty">💬 No chats yet. Search for a user and send a message!</div>`;
     if(window.Calls) Calls.renderHistory();
     if(this.activeId) this.renderThread(); },
