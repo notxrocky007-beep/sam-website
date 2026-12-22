@@ -498,3 +498,4 @@ body:has(#view-chat:not(.hidden)) .topbar{display:none}
 .chat-item.unread strong,.chat-item.unread p{font-weight:800;color:#fff}
 #noteSheet .sheet{text-align:center}
 #noteSheet .avatar.big,#noteSheet .avatar{width:110px;height:110px;border-radius:50%;margin:0 auto;display:block;object-fit:cover}
+.note-bubble{white-space:pre-line}

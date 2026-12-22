@@ -720,7 +720,7 @@ const Chat = { activeId:null,
     const others=notes.filter(n=>n.user_id!==me().id
       && isFollowing(me().id,n.user_id) && isFollowing(n.user_id,me().id));
     const label=n=>{ const s=noteSongOf(n); const t=noteTextOf(n);
-      return t || (s?('🎵 '+s.title):''); };
+      return (s?('🎵 '+s.title+(s.artist?'\n'+s.artist:'')):'')+(t?((s?'\n':'')+t):''); };
     row.innerHTML=`<button class="note-item" onclick="Chat.setNote()">
       <span class="note-bubble">${esc(mine?label(mine):'Share a thought...')}</span>
       ${avatarHTML(me(),'big')}<span>Your note</span></button>`
