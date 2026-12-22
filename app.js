@@ -1956,11 +1956,11 @@ Chat.noteAudience=function(){ const el=document.getElementById('noteAudience'); 
   window._noteAudience=el.textContent; };
 // Bottom nav me apni DP dikhe, sabko profile DP visible
 setInterval(()=>{ const el=document.getElementById('navAvatar');
-  if(el&&typeof me==='function'&&me()) el.innerHTML=avatarHTML(me()); },2000);
+  if(el&&typeof me==='function'&&me()&&!el.querySelector('img')) el.innerHTML=avatarHTML(me()); },5000);
 // Broken old reel hidden (file missing on server)
 setInterval(()=>{ if(window.DB&&DB.videos){ const n=DB.videos.length;
   DB.videos=DB.videos.filter(v=>v.id!=='80b204ff-6a93-4ecb-9697-02bdac38a255');
-  if(DB.videos.length!==n&&typeof save==='function') save(); } },1500);
+  if(DB.videos.length!==n&&typeof save==='function') save(); } },10000);
 window.timeAgo=function(t){ if(!t) return ''; const s=(Date.now()-new Date(t).getTime())/1000;
   if(s<60) return 'now'; if(s<3600) return Math.floor(s/60)+'m';
   if(s<86400) return Math.floor(s/3600)+'h'; if(s<604800) return Math.floor(s/86400)+'d';
