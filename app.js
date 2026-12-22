@@ -749,7 +749,7 @@ const Chat = { activeId:null,
       return `<button class="chat-item ${unread?'unread':''}" onclick="Chat.openThread('${c.id}')">
         <span class="chat-ava">${c.is_group?'<div class="avatar">👥</div>':avatarHTML(other)}${active?'<span class="green-dot"></span>':''}</span>
         <div class="grow"><strong>${esc(other?(other.name||other.username):this.convTitle(c))}</strong>
-        <p>${last?esc(last.body||'📎 Media'):'Send a message'}</p></div>${unread?'<span class="unread-dot"></span>':''}</button>`; }).join('')
+        <p>${last?esc(last.body||'📎 Media'):'Send a message'}${last?' · '+timeAgo(last.created_at):''}${other&&other.last_seen&&!active?' · Active '+timeAgo(other.last_seen)+' ago':''}</p></div>${unread?'<span class="unread-dot"></span>':''}</button>`; }).join('')
       :`<div class="empty">💬 No chats yet. Search for a user and send a message!</div>`;
     if(window.Calls) Calls.renderHistory();
     if(this.activeId) this.renderThread(); },
@@ -1961,3 +1961,7 @@ setInterval(()=>{ const el=document.getElementById('navAvatar');
 setInterval(()=>{ if(window.DB&&DB.videos){ const n=DB.videos.length;
   DB.videos=DB.videos.filter(v=>v.id!=='80b204ff-6a93-4ecb-9697-02bdac38a255');
   if(DB.videos.length!==n&&typeof save==='function') save(); } },1500);
+window.timeAgo=function(t){ if(!t) return ''; const s=(Date.now()-new Date(t).getTime())/1000;
+  if(s<60) return 'now'; if(s<3600) return Math.floor(s/60)+'m';
+  if(s<86400) return Math.floor(s/3600)+'h'; if(s<604800) return Math.floor(s/86400)+'d';
+  return Math.floor(s/604800)+'w'; };
