@@ -510,3 +510,43 @@ body:has(#view-chat:not(.hidden)) .topbar{display:none}
 .nav-btn.active svg{stroke-width:2.1}
 .nav-dm{width:52px;height:52px;border-radius:50%;background:#1a1a1a;justify-self:center;align-self:center}
 .icon-btn{font-weight:300}
+
+/* ===== App jaisa premium look (final) ===== */
+:root{--bg:#000;--bg2:#0a0a0a;--card:#000;--card2:#161616;--text:#fff;--muted:#a8a8a8;--gold:#fff;--gold2:#fff;--accent:#fff;--border:#262626}
+body{background:#000;color:#fff}
+.app{max-width:560px;padding-bottom:76px}
+main{padding:0}
+.topbar{background:rgba(0,0,0,.92);border-bottom:1px solid #1c1c1c;padding:.55rem .9rem}
+.brand{font-size:1.45rem;font-weight:650;letter-spacing:.01em;color:#fff}
+.icon-btn{background:none;border:0;color:#fff;width:40px;height:40px}
+.icon-btn svg{width:26px;height:26px}
+.stories-row{padding:.7rem .9rem .6rem;gap:1rem;border-bottom:1px solid #1c1c1c}
+.story{width:74px}.story-ring{width:68px;height:68px;padding:2.5px;background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)}
+.story-ring img,.story-ring .avatar-fallback{border:3px solid #000;color:#fff;background:#262626}
+.story span{color:#e8e8e8;font-size:.74rem}
+.feed{gap:0}
+.post-card{background:#000;border:0;border-bottom:1px solid #1c1c1c;border-radius:0;padding:.7rem 0 1rem}
+.post-head{padding:0 .9rem;margin-bottom:.55rem}
+.avatar{border:0;background:#262626;color:#fff}
+.post-media,.carousel{border-radius:0;width:100%}
+.post-actions{display:flex;align-items:center;gap:1rem;padding:.55rem .9rem 0;flex-wrap:nowrap}
+.post-actions .spacer{flex:1}
+.action-btn{background:none;border:0;color:#fff;padding:0;display:inline-flex;align-items:center;gap:.35rem;font-weight:600;font-size:.9rem}
+.action-btn svg{width:26px;height:26px}
+.action-btn.on{color:#ff3040}
+.action-btn.on svg{fill:#ff3040;stroke:#ff3040}
+.post-caption{padding:.35rem .9rem 0}
+.bottom-nav{height:64px;background:rgba(0,0,0,.94);border-top:1px solid #1c1c1c;border-radius:0;margin:0;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{color:#e8e8e8}.nav-btn svg{width:26px;height:26px;stroke-width:1.6}
+.nav-btn.active{color:#fff}.nav-btn.active svg{stroke-width:2.2}
+.nav-dm{width:54px;height:54px;border-radius:50%;background:#1c1c1c;justify-self:center;align-self:center}
+.btn-gold{background:#fff;color:#000}
+.tab.active{background:#fff;color:#000}
+.tagline,.viloa-wordmark,.splash-tag{color:#fff;background:none;-webkit-text-fill-color:#fff}
+.auth-card{background:#000;border:1px solid #262626;box-shadow:none}
+.msg.me{background:#262626}
+.cam-btn,#chatThread .cam-btn{background:#262626}
+.lyra-orb{background:#161616;border:1px solid #333;box-shadow:none}
+.cover{background:#161616}
+.creator-chip,.chip{background:#fff;color:#000}
+.verified{color:#fff}

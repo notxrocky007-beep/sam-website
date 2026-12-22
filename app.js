@@ -346,13 +346,12 @@ function actionBar(v){
   const m=me(); const has=(arr)=>m&&arr.some(x=>x.video_id===v.id&&x.user_id===m.id);
   const cnt=(arr)=>arr.filter(x=>x.video_id===v.id).length;
   return `<div class="post-actions">
-    <button class="action-btn ${has(DB.likes)?'on':''}" onclick="Actions.toggle('likes','${v.id}')">❤️ ${cnt(DB.likes)}</button>
-    <button class="action-btn" onclick="Comments.open('${v.id}')">💬 ${DB.comments.filter(c=>c.video_id===v.id).length}</button>
-    <button class="action-btn" onclick="Actions.share('${v.id}')">↗ Share</button>
-    <button class="action-btn ${has(DB.reposts)?'on':''}" onclick="Actions.toggle('reposts','${v.id}')">🔁 ${cnt(DB.reposts)}</button>
-    <button class="action-btn ${has(DB.saves)?'on':''}" onclick="Actions.toggle('saves','${v.id}')">🔖 ${cnt(DB.saves)}</button>
-    <button class="action-btn ${v.pinned?'on':''}" onclick="Actions.pin('${v.id}')">📌 ${v.pinned?'Pinned':'Pin'}</button>
-    <button class="action-btn" onclick="Actions.report('${v.id}')">🚩 Report</button>
+    <button class="action-btn ${has(DB.likes)?'on':''}" aria-label="Like" onclick="Actions.toggle('likes','${v.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.8 5c1.7 0 3.2.9 4.2 2.3C13 5.9 14.5 5 16.2 5c2.4 0 4.3 2 4.3 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg><span>${cnt(DB.likes)}</span></button>
+    <button class="action-btn" aria-label="Comment" onclick="Comments.open('${v.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12a8 8 0 0 1-8 8c-1.2 0-2.4-.3-3.4-.7L4 20l.8-3.4A8 8 0 1 1 21 12z"/></svg><span>${DB.comments.filter(c=>c.video_id===v.id).length}</span></button>
+    <button class="action-btn" aria-label="Share" onclick="Actions.share('${v.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 3 10.5 13.5"/><path d="M21 3 14 21l-3.5-7.5L3 10z"/></svg></button>
+    <button class="action-btn ${has(DB.reposts)?'on':''}" aria-label="Repost" onclick="Actions.toggle('reposts','${v.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 3l3 3-3 3"/><path d="M20 6H8a4 4 0 0 0-4 4v1"/><path d="M7 21l-3-3 3-3"/><path d="M4 18h12a4 4 0 0 0 4-4v-1"/></svg><span>${cnt(DB.reposts)}</span></button>
+    <span class="spacer"></span>
+    <button class="action-btn ${has(DB.saves)?'on':''}" aria-label="Save" onclick="Actions.toggle('saves','${v.id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></button>
   </div>`; }
 const Actions = {
   async toggle(kind, videoId){ if(!me()) return toast('Log in first.');
