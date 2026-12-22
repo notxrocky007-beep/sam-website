@@ -693,11 +693,12 @@ function noteExpired(n){ if(!n) return true;
   if(n.expires_at){ const e=typeof n.expires_at==='number'?n.expires_at:new Date(n.expires_at).getTime();
     if(!isNaN(e)&&e) return Date.now()>=e; }
   const c=noteCreatedMs(n); return c ? (Date.now()-c>=NOTE_TTL_MS) : false; }
-function noteTextOf(n){ return (n&&(n.text||n.body))||''; }
+function noteTextOf(n){ const b=(n&&(n.text||n.body))||''; return b.split('||SONG||')[0]; }
 function noteSongOf(n){ if(!n) return null;
   if(n.song&&n.song.title) return n.song;
   if(n.song_title) return {title:n.song_title,artist:n.song_artist||'',
     audio_url:n.song_audio_url||'',start:n.song_start||0};
+  const b=n.body||''; if(b.includes('||SONG||')){ try{ return JSON.parse(b.split('||SONG||')[1]); }catch(e){} }
   return null; }
 function activeNotes(){ let changed=false;
   DB.notes=(DB.notes||[]).filter(n=>{ if(noteExpired(n)){ changed=true; return false; } return true; });
@@ -1848,7 +1849,7 @@ Chat.saveNote=async function(){
   window._noteDraft={text:'',song:null,start:0};
   Chat.closeNoteEditor(); toast('Note shared');
   if(sb){ try{ await sb.from('notes').delete().eq('user_id',me().id);
-    const body=text||('🎵 '+song.title+(song.artist?' — '+song.artist:''));
+    const body=(text||'')+(song?'||SONG||'+JSON.stringify({title:song.title,artist:song.artist,audio_url:song.audio_url,start:window._noteDraft.start||0}):'');
     const full={user_id:me().id,body,expires_at:new Date(note.expires_at).toISOString(),
       song_title:note.song_title,song_artist:note.song_artist,
       song_audio_url:note.song_audio_url,song_start:note.song_start};
