@@ -30,7 +30,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect x=%221%22 y=%221%22 width=%2298%22 height=%2298%22 rx=%2226%22 fill=%22%23111%22 stroke=%22%2326262e%22 stroke-width=%222%22/><text x=%2250%22 y=%2269%22 font-size=%2255%22 font-family=%22Arial%22 font-weight=%22700%22 fill=%22white%22 text-anchor=%22middle%22>V</text></svg>"/>
 
   <title>Viloa — Create. Connect. Explore. Dominate.</title>
-  <link rel="manifest" href="manifest.json?v=20261223-orbitnoshorts1">
+  <link rel="manifest" href="manifest.json?v=20261223-bgsound1">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <!-- Fast khule: server se pehle hi haath mila lo, bundle saath-saath utre -->
   <link rel="preconnect" href="https://bdravxywycokskmozebk.supabase.co" crossorigin>
@@ -62,7 +62,7 @@
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261223-smooth1';
+        s.src = 'flutter_bootstrap.js?v=20261223-bgsound1';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -70,11 +70,11 @@
         if (!('serviceWorker' in navigator)) { start(); return; }
         if (navigator.serviceWorker.controller) {
           start();
-          navigator.serviceWorker.register('viloa-sw.js?v=20261223-smooth1')
+          navigator.serviceWorker.register('viloa-sw.js?v=20261223-bgsound1')
             .then((r) => r.update()).catch(() => {});
           return;
         }
-        const reg = await navigator.serviceWorker.register('viloa-sw.js?v=20261223-smooth1');
+        const reg = await navigator.serviceWorker.register('viloa-sw.js?v=20261223-bgsound1');
         await navigator.serviceWorker.ready;
         if (!sessionStorage.getItem('viloa-sw')) {
           sessionStorage.setItem('viloa-sw', '1');
@@ -165,8 +165,18 @@
           var src = frames[j].src || '';
           if (src.indexOf('youtube') < 0) continue;
           try {
-            frames[j].contentWindow.postMessage(
-              '{"event":"command","func":"playVideo","args":""}', '*');
+            // Background awaaz band bug (NEXUS, user 2026-12-23:
+            // "Song to chl rha h but aawaj bnd ho rhi"): sirf
+            // playVideo se video chalta tha, player muted pada
+            // rehta tha. intendedPlaying = awaaz ke saath
+            // playing, isliye unMute + volume + play teeno.
+            var w = frames[j].contentWindow;
+            w.postMessage(
+              '{"event":"command","func":"unMute","args":[]}', '*');
+            w.postMessage(
+              '{"event":"command","func":"setVolume","args":[100]}', '*');
+            w.postMessage(
+              '{"event":"command","func":"playVideo","args":[]}', '*');
           } catch (_) {}
         }
         // Dart player bhi wahi gaana chalata rakhe (paused pada
@@ -196,7 +206,7 @@
           wstr(36, 'data'); v.setUint32(40, n * 2, true);
           for (var i = 0; i < n; i++) {
             v.setInt16(44 + i * 2,
-              Math.round(24 * Math.sin(2 * Math.PI * 50 * i / rate)), true);
+              Math.round(240 * Math.sin(2 * Math.PI * 50 * i / rate)), true);
           }
           anchorUrl = URL.createObjectURL(
             new Blob([buf], { type: 'audio/wav' }));
@@ -359,6 +369,8 @@
         keepAlive();
         setTimeout(keepAlive, 800);
         setTimeout(keepAlive, 2500);
+        setTimeout(keepAlive, 5000);
+        setTimeout(keepAlive, 10000);
       });
       window.viloaMediaSetup();
     })();
