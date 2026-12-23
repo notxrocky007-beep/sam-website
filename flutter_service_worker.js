@@ -14,8 +14,8 @@ const RESOURCES = {"canvaskit/skwasm.worker.js": "89990e8c92bcb123999aa81f7e203b
 "canvaskit/canvaskit.js.symbols": "48c83a2ce573d9692e8d970e288d75f7",
 "canvaskit/skwasm.js": "694fda5704053957c2594de355805228",
 "flutter.js": "f393d3c16b631f36852323de8e583132",
-"flutter_bootstrap.js": "1dfb49ffd46cbeb2d20a1a5ce4848a2e",
-"version.json": "9b9a3da6b116e345fc2c1612710d91f9",
+"flutter_bootstrap.js": "d93d52993196a7abba27dfe6fad33e8b",
+"version.json": "68296fc0111396f56f090bbedd2c645d",
 "assets/packages/cupertino_icons/assets/CupertinoIcons.ttf": "e986ebe42ef785b27164c36a9abc7818",
 "assets/packages/record_web/assets/js/record.worklet.js": "6d247986689d283b7e45ccdf7214c2ff",
 "assets/packages/record_web/assets/js/record.fixwebmduration.js": "1f0108ea80c8951ba702ced40cf8cdce",
@@ -33,12 +33,12 @@ const RESOURCES = {"canvaskit/skwasm.worker.js": "89990e8c92bcb123999aa81f7e203b
 "icons/icon.svg": "57723d16f2c4c18dd3672b475ba95501",
 "icons/viloa-logo.png": "42c0565c9873760fb326a18596272fe5",
 "icons/icon-maskable.svg": "a8d2fa897362354455dcc98e8a26d4cc",
-"main.dart.js": "33a92ac1d2fcbe79333e74ede08d3eda",
+"main.dart.js": "f74a46404b88495da2ad8914e457d316",
 "favicon.png": "1988ddcfab605b7c0d6d0bd55e0dc81b",
 "manifest.json": "f3fa8e5bbee8a146c19f450048259a15",
 "viloa-sw.js": "4e9b61ec056afa46fdea769131ec2fef",
-"index.html": "2f402e6780c3a9e57e1a2bef106240ae",
-"/": "2f402e6780c3a9e57e1a2bef106240ae"};
+"index.html": "7970019abe99d13958a2bd2c61d73442",
+"/": "7970019abe99d13958a2bd2c61d73442"};
 // The application shell files that are downloaded before a service worker can
 // start.
 const CORE = ["main.dart.js",
