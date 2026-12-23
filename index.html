@@ -19,18 +19,29 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Viloa — Create. Connect. Explore. Dominate.">
+  <meta name="theme-color" content="#0b0b10">
+  <!-- Share preview (WhatsApp/Instagram par link premium dikhe) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Viloa">
+  <meta property="og:title" content="Viloa — Create. Connect. Explore. Dominate.">
+  <meta property="og:description" content="Reels, story, DM, gaane aur apni AI Lyra — sab ek app me.">
+  <meta property="og:url" content="https://viloa-app.web.app/">
+  <meta property="og:image" content="https://viloa-app.web.app/icons/icon.svg">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Viloa — Create. Connect. Explore. Dominate.">
+  <meta name="twitter:description" content="Reels, story, DM, gaane aur apni AI Lyra — sab ek app me.">
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Viloa">
-  <link rel="apple-touch-icon" href="icons/icon.svg?v=20261223-novafinal1">
+  <link rel="apple-touch-icon" href="icons/icon.svg?v=20261223-bgsound1">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=20261223-novafinal1"/>
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=20261223-bgsound1"/>
 
   <title>Viloa — Create. Connect. Explore. Dominate.</title>
-  <link rel="manifest" href="manifest.json?v=20261223-novafinal1">
+  <link rel="manifest" href="manifest.json?v=20261223-bgsound1">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <link rel="preconnect" href="https://bdravxywycokskmozebk.supabase.co" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
@@ -39,7 +50,7 @@
   <link rel="preload" href="flutter_bootstrap.js" as="script">
 </head>
 <body style="background:#000;margin:0">
-  <div id="viloa-splash" style="position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:0"><img src="icons/icon.svg?v=20261223-novafinal1" alt="Viloa" width="112" height="112" style="width:112px;height:112px;border-radius:26px;display:block"></div>
+  <div id="viloa-splash" style="position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 38%,#2a1545 0%,#0b0b10 55%,#000 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"><img src="icons/icon.svg?v=20261223-bgsound1" alt="Viloa" width="112" height="112" style="width:112px;height:112px;border-radius:26px;display:block;box-shadow:0 18px 60px rgba(139,92,246,.45)"><div style="color:#fff;font-size:30px;font-weight:700;letter-spacing:.5px;line-height:1">Viloa</div><div style="color:rgba(255,255,255,.55);font-size:11px;font-weight:600;letter-spacing:3.5px">CREATE &middot; CONNECT &middot; EXPLORE</div></div>
   <script>
     // Fast start: cache kabhi saaf nahi karna (wahi loading ki sabse badi wajah thi).
     // SW pehle se control me hai to app turant chalao, SW update peeche hoga.
@@ -58,7 +69,7 @@
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261223-novafinal1';
+        s.src = 'flutter_bootstrap.js?v=20261223-bgsound1';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -66,11 +77,11 @@
         if (!('serviceWorker' in navigator)) { start(); return; }
         if (navigator.serviceWorker.controller) {
           start();
-          navigator.serviceWorker.register('viloa-sw.js?v=20261223-novafinal1')
+          navigator.serviceWorker.register('viloa-sw.js?v=20261223-bgsound1')
             .then((r) => r.update()).catch(() => {});
           return;
         }
-        const reg = await navigator.serviceWorker.register('viloa-sw.js?v=20261223-novafinal1');
+        const reg = await navigator.serviceWorker.register('viloa-sw.js?v=20261223-bgsound1');
         await navigator.serviceWorker.ready;
         if (!sessionStorage.getItem('viloa-sw')) {
           sessionStorage.setItem('viloa-sw', '1');
