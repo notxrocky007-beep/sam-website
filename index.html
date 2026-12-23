@@ -62,7 +62,7 @@
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261223-ytlogo1';
+        s.src = 'flutter_bootstrap.js?v=20261223-soundfix1';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -162,6 +162,22 @@
             // hai: anchor phir chalao, gaana background me rahega.
             // Dusri app asal me reel/video chalayegi to audio
             // focus phir jayega aur tab external pause lagega.
+            // Page saamne dikh raha ho to anchor ka pause dusri
+            // app ka saboot nahi hai: asal gaana (YouTube iframe /
+            // direct audio) shuru hote hi browser silent anchor ko
+            // khud pause kar sakta tha aur externalPause asal
+            // gaana hi band kar deta tha ("Aawaj ni aari").
+            // Saamne ho to anchor phir chalao, gaana mat roko.
+            // Dusri app wala rule background (hidden) me chalega.
+            if (intendedPlaying && !document.hidden) {
+              setTimeout(function () {
+                if (intendedPlaying && anchor && anchor.paused) {
+                  var p = anchor.play();
+                  if (p && p.catch) p.catch(function () {});
+                }
+              }, 500);
+              return;
+            }
             if (intendedPlaying &&
                 Date.now() - lastHiddenAt < 3000) {
               setTimeout(function () {
@@ -250,14 +266,11 @@
             });
           }
           intendedPlaying = !!playing;
-          // Audio session "playback" rakho taaki dusri app ki
-          // awaaz aane par browser hamein interruption de,
-          // gaana uske upar na baje (jahan ye API hai).
-          try {
-            if (navigator.audioSession && playing) {
-              navigator.audioSession.type = 'playback';
-            }
-          } catch (_) {}
+          // navigator.audioSession.type yahan set NAHI karenge:
+          // top-level session ko 'playback' karne se cross-origin
+          // YouTube iframe ka session usse takra sakta hai aur
+          // ek hi active reh kar gaana bina awaaz reh jata tha.
+          // Media-session anchor hi notification ke liye kaafi hai.
           var a = makeAnchor();
           if (a) {
             if (playing && a.paused) {
@@ -291,7 +304,10 @@
           navigator.audioSession.addEventListener(
             'statechange', function () {
               var s = navigator.audioSession.state;
-              if (s === 'interrupted' || s === 'inactive') {
+              // 'inactive' apne gaane ke shuru/band hone par bhi
+              // aa sakta hai; use external pause mat mano, warna
+              // gaana shuru hote hi khud band ho jata tha.
+              if (s === 'interrupted') {
                 externalPause();
               }
             });
