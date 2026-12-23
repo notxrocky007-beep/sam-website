@@ -62,7 +62,7 @@
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261223-nocircle1';
+        s.src = 'flutter_bootstrap.js?v=20261223-reelbg1';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -120,6 +120,62 @@
         catch (_) {}
         if (window.viloaBgPause) window.viloaBgPause();
       }
+      // Background keep-alive: direct-audio gaana WebAudio
+      // (AudioContext) se bajta hai; Chrome page chhupte hi
+      // context suspend kar deta tha aur gaana band ho jata
+      // tha, chahe notification player dikh raha ho. Saare
+      // AudioContext yaad rakho aur background me resume karte
+      // raho. YouTube iframe ko bhi playVideo bolte raho,
+      // warna hidden page me video ruk jata hai. Sirf tab jab
+      // gaana asal me chal raha ho (intendedPlaying) — user
+      // pause / reels suspend par kuch nahi chalega.
+      var audioContexts = [];
+      try {
+        var OrigAC = window.AudioContext || window.webkitAudioContext;
+        if (OrigAC && !OrigAC.__viloaTracked) {
+          var TrackedAC = function () {
+            var ctx = new OrigAC();
+            audioContexts.push(ctx);
+            return ctx;
+          };
+          TrackedAC.prototype = OrigAC.prototype;
+          TrackedAC.__viloaTracked = true;
+          window.AudioContext = TrackedAC;
+          if (window.webkitAudioContext) {
+            window.webkitAudioContext = TrackedAC;
+          }
+        }
+      } catch (_) {}
+      function keepAlive() {
+        if (!intendedPlaying) return;
+        for (var i = 0; i < audioContexts.length; i++) {
+          var ctx = audioContexts[i];
+          if (ctx.state === 'suspended') {
+            var r = ctx.resume();
+            if (r && r.catch) r.catch(function () {});
+          }
+        }
+        var a = makeAnchor();
+        if (a && a.paused) {
+          var p = a.play();
+          if (p && p.catch) p.catch(function () {});
+        }
+        var frames = document.querySelectorAll('iframe');
+        for (var j = 0; j < frames.length; j++) {
+          var src = frames[j].src || '';
+          if (src.indexOf('youtube') < 0) continue;
+          try {
+            frames[j].contentWindow.postMessage(
+              '{"event":"command","func":"playVideo","args":""}', '*');
+          } catch (_) {}
+        }
+        // Dart player bhi wahi gaana chalata rakhe (paused pada
+        // ho to resume, user-pause ho to Dart khud mana karega).
+        if (window.viloaBgPlay) window.viloaBgPlay();
+      }
+      setInterval(function () {
+        if (intendedPlaying && document.hidden) keepAlive();
+      }, 4000);
       function makeAnchor() {
         if (anchor) return anchor;
         try {
@@ -155,40 +211,20 @@
           // ownPauseUntil se pehchana jata hai.
           anchor.addEventListener('pause', function () {
             if (Date.now() < ownPauseUntil) return;
-            // App minimize/lock hote hi browser anchor ko pal-bhar
-            // pause kar deta tha aur wo dusri app ki awaaz samajh
-            // kar gaana band ho jata tha ("close krne pe bnd hora
-            // h"). Hide ke turant baad wala pause external nahi
-            // hai: anchor phir chalao, gaana background me rahega.
-            // Dusri app asal me reel/video chalayegi to audio
-            // focus phir jayega aur tab external pause lagega.
-            // Page saamne dikh raha ho to anchor ka pause dusri
-            // app ka saboot nahi hai: asal gaana (YouTube iframe /
-            // direct audio) shuru hote hi browser silent anchor ko
-            // khud pause kar sakta tha aur externalPause asal
-            // gaana hi band kar deta tha ("Aawaj ni aari").
-            // Saamne ho to anchor phir chalao, gaana mat roko.
-            // Dusri app wala rule background (hidden) me chalega.
-            if (intendedPlaying && !document.hidden) {
-              setTimeout(function () {
-                if (intendedPlaying && anchor && anchor.paused) {
-                  var p = anchor.play();
-                  if (p && p.catch) p.catch(function () {});
-                }
-              }, 500);
+            // BACKGROUND FIX (user, 2026-12-23: "background m abhi
+            // bhi nhi chl rha"): Chrome background me silent
+            // anchor ko khud pause kar deta hai. Pehle 3 second
+            // ke baad wala aisa pause "dusri app ne awaaz li"
+            // samajh kar asal gaana hi band kar deta tha — isliye
+            // background jaate hi gaana ruk jata tha. Anchor ka
+            // pause ab kabhi gaana band nahi karega: anchor phir
+            // chalao aur Dart ko bolo gaana wahi se chalata rakhe.
+            // Dusri app/call wala asal interruption
+            // audioSession 'interrupted' se alag pakda jata hai.
+            if (intendedPlaying) {
+              keepAlive();
               return;
             }
-            if (intendedPlaying &&
-                Date.now() - lastHiddenAt < 3000) {
-              setTimeout(function () {
-                if (intendedPlaying && anchor && anchor.paused) {
-                  var p = anchor.play();
-                  if (p && p.catch) p.catch(function () {});
-                }
-              }, 500);
-              return;
-            }
-            externalPause();
           });
           document.body.appendChild(anchor);
         } catch (_) { anchor = null; }
@@ -319,10 +355,10 @@
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden) return;
         lastHiddenAt = Date.now();
-        if (intendedPlaying && anchor && anchor.paused) {
-          var p = anchor.play();
-          if (p && p.catch) p.catch(function () {});
-        }
+        // Minimize/lock/dusri app: gaana band NAHI hoga.
+        keepAlive();
+        setTimeout(keepAlive, 800);
+        setTimeout(keepAlive, 2500);
       });
       window.viloaMediaSetup();
     })();
