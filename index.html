@@ -24,13 +24,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Viloa">
-  <link rel="apple-touch-icon" href="icons/icon.svg?v=20261223-logo2">
+  <link rel="apple-touch-icon" href="icons/icon.svg?v=20261223-novasearch1">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=20261223-logo2"/>
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg?v=20261223-novasearch1"/>
 
   <title>Viloa — Create. Connect. Explore. Dominate.</title>
-  <link rel="manifest" href="manifest.json?v=20261223-logo2">
+  <link rel="manifest" href="manifest.json?v=20261223-novasearch1">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <link rel="preconnect" href="https://bdravxywycokskmozebk.supabase.co" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
@@ -39,7 +39,7 @@
   <link rel="preload" href="flutter_bootstrap.js" as="script">
 </head>
 <body style="background:#000;margin:0">
-  <div id="viloa-splash" style="position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:0"><img src="icons/icon.svg?v=20261223-logo2" alt="Viloa" width="112" height="112" style="width:112px;height:112px;border-radius:26px;display:block"></div>
+  <div id="viloa-splash" style="position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:0"><img src="icons/icon.svg?v=20261223-novasearch1" alt="Viloa" width="112" height="112" style="width:112px;height:112px;border-radius:26px;display:block"></div>
   <script>
     // Fast start: cache kabhi saaf nahi karna (wahi loading ki sabse badi wajah thi).
     // SW pehle se control me hai to app turant chalao, SW update peeche hoga.
@@ -58,7 +58,7 @@
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261223-sentinelwebopen1';
+        s.src = 'flutter_bootstrap.js?v=20261223-novasearch1';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -66,11 +66,11 @@
         if (!('serviceWorker' in navigator)) { start(); return; }
         if (navigator.serviceWorker.controller) {
           start();
-          navigator.serviceWorker.register('viloa-sw.js?v=20261223-sentinelwebopen1')
+          navigator.serviceWorker.register('viloa-sw.js?v=20261223-novasearch1')
             .then((r) => r.update()).catch(() => {});
           return;
         }
-        const reg = await navigator.serviceWorker.register('viloa-sw.js?v=20261223-sentinelwebopen1');
+        const reg = await navigator.serviceWorker.register('viloa-sw.js?v=20261223-novasearch1');
         await navigator.serviceWorker.ready;
         if (!sessionStorage.getItem('viloa-sw')) {
           sessionStorage.setItem('viloa-sw', '1');
