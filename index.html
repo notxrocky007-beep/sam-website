@@ -62,7 +62,7 @@
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261223-nodots1';
+        s.src = 'flutter_bootstrap.js?v=20261223-closefix1';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -111,7 +111,7 @@
       // se user khud phir chala sakta hai (position bachi
       // rahegi). Background me bina dusri awaaz ke gaana
       // chalta rahega — sirf page chhupne par band nahi hoga.
-      var intendedPlaying = false, ownPauseUntil = 0;
+      var intendedPlaying = false, ownPauseUntil = 0, lastHiddenAt = 0;
       function externalPause() {
         if (!intendedPlaying) return;
         intendedPlaying = false;
@@ -152,6 +152,23 @@
           // ownPauseUntil se pehchana jata hai.
           anchor.addEventListener('pause', function () {
             if (Date.now() < ownPauseUntil) return;
+            // App minimize/lock hote hi browser anchor ko pal-bhar
+            // pause kar deta tha aur wo dusri app ki awaaz samajh
+            // kar gaana band ho jata tha ("close krne pe bnd hora
+            // h"). Hide ke turant baad wala pause external nahi
+            // hai: anchor phir chalao, gaana background me rahega.
+            // Dusri app asal me reel/video chalayegi to audio
+            // focus phir jayega aur tab external pause lagega.
+            if (intendedPlaying &&
+                Date.now() - lastHiddenAt < 3000) {
+              setTimeout(function () {
+                if (intendedPlaying && anchor && anchor.paused) {
+                  var p = anchor.play();
+                  if (p && p.catch) p.catch(function () {});
+                }
+              }, 500);
+              return;
+            }
             externalPause();
           });
           document.body.appendChild(anchor);
@@ -272,6 +289,17 @@
             });
         }
       } catch (_) {}
+      // Page chhupna (minimize/lock/dusri app) gaana band karne
+      // ki wajah nahi hai: anchor zinda rakho taaki notification
+      // player aur background gaana chalta rahe.
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) return;
+        lastHiddenAt = Date.now();
+        if (intendedPlaying && anchor && anchor.paused) {
+          var p = anchor.play();
+          if (p && p.catch) p.catch(function () {});
+        }
+      });
       window.viloaMediaSetup();
     })();
   </script>
