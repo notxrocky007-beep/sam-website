@@ -62,7 +62,7 @@
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261223-searchfeed1';
+        s.src = 'flutter_bootstrap.js?v=20261223-songfix1';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -100,6 +100,7 @@
     (function () {
       if (!('mediaSession' in navigator)) return;
       var anchor = null, anchorUrl = null, lastMetaKey = '';
+      var lastPosSent = -999, lastDurSent = 0;
       // Dusri app ki reel/video chale to gaana band (user,
       // 2026-12-23: "background pe chlta rhe but koi or app m
       // reel ya video chlate hi bnd hojaye"). Dusri app audio
@@ -122,9 +123,11 @@
       function makeAnchor() {
         if (anchor) return anchor;
         try {
-          // 1 second ka halka WAV (50Hz, bahut kam amplitude —
-          // sunai nahi dega), loop par chalega.
-          var rate = 8000, n = rate, buf = new ArrayBuffer(44 + n * 2);
+          // 20 second ka halka WAV (50Hz, bahut kam amplitude —
+          // sunai nahi dega), loop par chalega. Pehle 1 second ka
+          // loop tha: har second restart background me audio
+          // churn karke gaana atka sakta tha (2026-12-23 fix).
+          var rate = 8000, n = rate * 20, buf = new ArrayBuffer(44 + n * 2);
           var v = new DataView(buf);
           function wstr(o, s) {
             for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
@@ -231,10 +234,15 @@
                 ? [{ src: artwork, sizes: '512x512' }] : [],
             });
           }
-          navigator.mediaSession.playbackState =
-            playing ? 'playing' : 'paused';
+          var ps = playing ? 'playing' : 'paused';
+          if (navigator.mediaSession.playbackState !== ps) {
+            navigator.mediaSession.playbackState = ps;
+          }
           if (duration > 0 && position >= 0 &&
-              navigator.mediaSession.setPositionState) {
+              navigator.mediaSession.setPositionState &&
+              (Math.abs(position - lastPosSent) > 8 ||
+               duration !== lastDurSent)) {
+            lastPosSent = position; lastDurSent = duration;
             navigator.mediaSession.setPositionState({
               duration: duration,
               playbackRate: 1,
@@ -252,10 +260,10 @@
           } catch (_) {}
           var a = makeAnchor();
           if (a) {
-            if (playing) {
+            if (playing && a.paused) {
               var p = a.play();
               if (p && p.catch) p.catch(function () {});
-            } else if (!a.paused) {
+            } else if (!playing && !a.paused) {
               ownPauseUntil = Date.now() + 1500;
               a.pause();
             }
