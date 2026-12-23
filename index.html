@@ -62,7 +62,7 @@
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261223-orbitnoshorts1';
+        s.src = 'flutter_bootstrap.js?v=20261223-smooth1';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -70,11 +70,11 @@
         if (!('serviceWorker' in navigator)) { start(); return; }
         if (navigator.serviceWorker.controller) {
           start();
-          navigator.serviceWorker.register('viloa-sw.js')
+          navigator.serviceWorker.register('viloa-sw.js?v=20261223-smooth1')
             .then((r) => r.update()).catch(() => {});
           return;
         }
-        const reg = await navigator.serviceWorker.register('viloa-sw.js');
+        const reg = await navigator.serviceWorker.register('viloa-sw.js?v=20261223-smooth1');
         await navigator.serviceWorker.ready;
         if (!sessionStorage.getItem('viloa-sw')) {
           sessionStorage.setItem('viloa-sw', '1');

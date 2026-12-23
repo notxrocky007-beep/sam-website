@@ -5,6 +5,7 @@
 //    cache se turant khule, peeche naya version aa jaye to agle load par lage.
 // 3) version.json hamesha network se (update check fresh rahe).
 const CACHE = 'viloa-v3';
+const MEDIA_CACHE = 'viloa-media-v1';
 const TYPES = {
   '.png': 'image/png',
   '.otf': 'font/otf',
@@ -19,7 +20,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   // dikhta aur update agle khulne par lagta.
   let hadOld = false;
   for (const k of await caches.keys()) {
-    if (k !== CACHE) { hadOld = true; await caches.delete(k); }
+    if (k !== CACHE && k !== MEDIA_CACHE) { hadOld = true; await caches.delete(k); }
   }
   await self.clients.claim();
   if (hadOld) {
@@ -70,11 +71,48 @@ async function staleWhileRevalidate(request) {
   return hit || network;
 }
 
+// Media photo cache (user, 2026-12-23: scroll par loading/black
+// screen): Supabase thumbnail/cover par Cache-Control no-cache
+// hai, isliye har scroll par photo dobara download hoti thi aur
+// tab tak kaali screen dikhti thi. Timestamp wale public photo
+// URL kabhi badalte nahi — cache-first rakho, dobara scroll par
+// turant dikhega. Video range request ko haath nahi lagaya.
+function isCacheablePhoto(url, req) {
+  if (req.headers.get('range')) return false;
+  if (url.hostname.endsWith('.supabase.co') &&
+      url.pathname.includes('/storage/v1/object/public/') &&
+      /\.(jpe?g|png|webp)$/i.test(url.pathname)) return true;
+  if (url.hostname === 'i.ytimg.com') return true;
+  if (url.hostname.endsWith('jamendo.com') &&
+      /\.(jpe?g|png|webp)$/i.test(url.pathname)) return true;
+  return false;
+}
+async function photoCacheFirst(req) {
+  const cache = await caches.open(MEDIA_CACHE);
+  const hit = await cache.match(req.url);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) {
+    cache.put(req.url, res.clone()).then(async () => {
+      const keys = await cache.keys();
+      if (keys.length > 400) {
+        for (const k of keys.slice(0, 60)) await cache.delete(k);
+      }
+    }).catch(() => {});
+  }
+  return res;
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) {
+    if (isCacheablePhoto(url, req)) {
+      event.respondWith(photoCacheFirst(req).catch(() => fetch(req)));
+    }
+    return;
+  }
   if (url.pathname.endsWith('version.json')) return; // hamesha fresh
   const ext = Object.keys(TYPES).find((x) => url.pathname.endsWith(x));
   if (ext) {
