@@ -62,7 +62,7 @@
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261223-trending1';
+        s.src = 'flutter_bootstrap.js?v=20261223-extpause1';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -86,30 +86,194 @@
     })();
   </script>
   <script>
-    // Notification/media player me bhi aage-piche seek (user,
-    // 2026-12-23): direct-audio gaane par 10 second aage/piche.
-    if ('mediaSession' in navigator) {
-      const viloaAudio = () =>
-        [...document.querySelectorAll('audio')].find((a) => !a.paused) ||
-        document.querySelector('audio');
-      const viloaSeek = (d) => {
-        const a = viloaAudio();
+    // Background / notification player seek (NEXUS fix, user
+    // 2026-12-23: "background se aage piche ni hore").
+    // Purana handler page me <audio> element dhoondhta tha, lekin
+    // copyright-free gaana WebAudio se chalta hai (koi <audio>
+    // element hai hi nahi) aur YouTube gaana iframe ke andar hai —
+    // seek khaali ja raha tha. Ab seek Dart ko jata hai
+    // (window.viloaBgSeekBy) aur asal player seek hota hai.
+    // Chrome notification tabhi dikhata hai jab koi media element
+    // asal me chal raha ho, isliye ek lagbhag-awaaz-rahit anchor
+    // audio session ke dauraan chalta hai; gaana khud WebAudio /
+    // official YouTube player se hi bajta hai, kuch nikaala nahi.
+    (function () {
+      if (!('mediaSession' in navigator)) return;
+      var anchor = null, anchorUrl = null, lastMetaKey = '';
+      // Dusri app ki reel/video chale to gaana band (user,
+      // 2026-12-23: "background pe chlta rhe but koi or app m
+      // reel ya video chlate hi bnd hojaye"). Dusri app audio
+      // focus leti hai to browser hamare anchor ko khud pause
+      // kar deta hai — pehle watchdog usi gaane ko phir chala
+      // deta tha aur dono awaaz ek saath ladti thi. Ab aisa
+      // external pause Dart ko user-pause ki tarah jayega:
+      // gaana rukega, watchdog phir nahi chalayega, mini player
+      // se user khud phir chala sakta hai (position bachi
+      // rahegi). Background me bina dusri awaaz ke gaana
+      // chalta rahega — sirf page chhupne par band nahi hoga.
+      var intendedPlaying = false, ownPauseUntil = 0;
+      function externalPause() {
+        if (!intendedPlaying) return;
+        intendedPlaying = false;
+        try { navigator.mediaSession.playbackState = 'paused'; }
+        catch (_) {}
+        if (window.viloaBgPause) window.viloaBgPause();
+      }
+      function makeAnchor() {
+        if (anchor) return anchor;
+        try {
+          // 1 second ka halka WAV (50Hz, bahut kam amplitude —
+          // sunai nahi dega), loop par chalega.
+          var rate = 8000, n = rate, buf = new ArrayBuffer(44 + n * 2);
+          var v = new DataView(buf);
+          function wstr(o, s) {
+            for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
+          }
+          wstr(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true);
+          wstr(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+          v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+          v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+          v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+          wstr(36, 'data'); v.setUint32(40, n * 2, true);
+          for (var i = 0; i < n; i++) {
+            v.setInt16(44 + i * 2,
+              Math.round(24 * Math.sin(2 * Math.PI * 50 * i / rate)), true);
+          }
+          anchorUrl = URL.createObjectURL(
+            new Blob([buf], { type: 'audio/wav' }));
+          anchor = document.createElement('audio');
+          anchor.src = anchorUrl;
+          anchor.loop = true;
+          anchor.preload = 'auto';
+          anchor.setAttribute('playsinline', '');
+          anchor.style.display = 'none';
+          // Hamari marzi ke bina pause = dusri app ne audio
+          // focus liya (reel/video/call). Apna pause
+          // ownPauseUntil se pehchana jata hai.
+          anchor.addEventListener('pause', function () {
+            if (Date.now() < ownPauseUntil) return;
+            externalPause();
+          });
+          document.body.appendChild(anchor);
+        } catch (_) { anchor = null; }
+        return anchor;
+      }
+      function fallbackSeek(d) {
+        // Dart bridge na ho to purana tareeka: asal <audio> element.
+        var a = [...document.querySelectorAll('audio')]
+          .find((x) => x !== anchor && !x.paused) ||
+          [...document.querySelectorAll('audio')]
+            .find((x) => x !== anchor);
         if (a && isFinite(a.duration)) {
           a.currentTime = Math.min(
             Math.max(0, a.currentTime + d), a.duration);
         }
-      };
-      try {
-        navigator.mediaSession.setActionHandler('seekbackward',
-          (e) => viloaSeek(-(e.seekOffset || 10)));
-        navigator.mediaSession.setActionHandler('seekforward',
-          (e) => viloaSeek(e.seekOffset || 10));
-        navigator.mediaSession.setActionHandler('seekto', (e) => {
-          const a = viloaAudio();
-          if (a && e.seekTime != null) a.currentTime = e.seekTime;
+      }
+      window.viloaMediaSetup = function () {
+        var set = function (action, fn) {
+          try { navigator.mediaSession.setActionHandler(action, fn); }
+          catch (_) {}
+        };
+        set('seekbackward', function (e) {
+          var d = -((e && e.seekOffset) || 10);
+          if (window.viloaBgSeekBy) window.viloaBgSeekBy(d);
+          else fallbackSeek(d);
         });
+        set('seekforward', function (e) {
+          var d = (e && e.seekOffset) || 10;
+          if (window.viloaBgSeekBy) window.viloaBgSeekBy(d);
+          else fallbackSeek(d);
+        });
+        set('seekto', function (e) {
+          if (!e || e.seekTime == null) return;
+          if (window.viloaBgSeekTo) window.viloaBgSeekTo(e.seekTime);
+          else fallbackSeek(0);
+        });
+        set('play', function () {
+          if (window.viloaBgPlay) window.viloaBgPlay();
+        });
+        set('pause', function () {
+          if (window.viloaBgPause) window.viloaBgPause();
+        });
+        // Prev/next button seek ki jagah le lete the (screenshot me
+        // wahi dikhe) — band rakho taaki -10/+10 dikhe.
+        set('previoustrack', null);
+        set('nexttrack', null);
+      };
+      window.viloaMediaUpdate = function (
+          title, artist, artwork, playing, duration, position) {
+        try {
+          var key = title + '|' + artist + '|' + artwork;
+          if (key !== lastMetaKey && window.MediaMetadata) {
+            lastMetaKey = key;
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: title || 'Viloa',
+              artist: artist || 'Viloa',
+              album: 'Viloa',
+              artwork: artwork
+                ? [{ src: artwork, sizes: '512x512' }] : [],
+            });
+          }
+          navigator.mediaSession.playbackState =
+            playing ? 'playing' : 'paused';
+          if (duration > 0 && position >= 0 &&
+              navigator.mediaSession.setPositionState) {
+            navigator.mediaSession.setPositionState({
+              duration: duration,
+              playbackRate: 1,
+              position: Math.min(Math.max(0, position), duration),
+            });
+          }
+          intendedPlaying = !!playing;
+          // Audio session "playback" rakho taaki dusri app ki
+          // awaaz aane par browser hamein interruption de,
+          // gaana uske upar na baje (jahan ye API hai).
+          try {
+            if (navigator.audioSession && playing) {
+              navigator.audioSession.type = 'playback';
+            }
+          } catch (_) {}
+          var a = makeAnchor();
+          if (a) {
+            if (playing) {
+              var p = a.play();
+              if (p && p.catch) p.catch(function () {});
+            } else if (!a.paused) {
+              ownPauseUntil = Date.now() + 1500;
+              a.pause();
+            }
+          }
+        } catch (_) {}
+      };
+      window.viloaMediaClear = function () {
+        try {
+          lastMetaKey = '';
+          intendedPlaying = false;
+          navigator.mediaSession.metadata = null;
+          navigator.mediaSession.playbackState = 'none';
+          if (anchor) {
+            ownPauseUntil = Date.now() + 1500;
+            anchor.pause();
+          }
+        } catch (_) {}
+      };
+      // Kuch browser audio-session interruption alag se
+      // batate hain (dusri app/call ne awaaz li): wahi
+      // external pause, gaana band, khud phir nahi chalega.
+      try {
+        if (navigator.audioSession &&
+            navigator.audioSession.addEventListener) {
+          navigator.audioSession.addEventListener(
+            'statechange', function () {
+              var s = navigator.audioSession.state;
+              if (s === 'interrupted' || s === 'inactive') {
+                externalPause();
+              }
+            });
+        }
       } catch (_) {}
-    }
+      window.viloaMediaSetup();
+    })();
   </script>
 </body>
 </html>
