@@ -32,18 +32,14 @@
   <title>Viloa — Create. Connect. Explore. Dominate.</title>
   <link rel="manifest" href="manifest.json?v=20261223-logo2">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <!-- Fast khule: server se pehle hi haath mila lo, bundle saath-saath utre -->
   <link rel="preconnect" href="https://bdravxywycokskmozebk.supabase.co" crossorigin>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://bdravxywycokskmozebk.supabase.co">
   <link rel="preload" href="main.dart.js" as="script">
   <link rel="preload" href="flutter_bootstrap.js" as="script">
-
 </head>
 <body style="background:#000;margin:0">
-  <div id="viloa-splash" style="position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:0">
-    <img src="icons/icon.svg?v=20261223-logo2" alt="Viloa" width="112" height="112" style="width:112px;height:112px;border-radius:26px;display:block">
-  </div>
+  <div id="viloa-splash" style="position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;z-index:0"><img src="icons/icon.svg?v=20261223-logo2" alt="Viloa" width="112" height="112" style="width:112px;height:112px;border-radius:26px;display:block"></div>
   <script>
     // Fast start: cache kabhi saaf nahi karna (wahi loading ki sabse badi wajah thi).
     // SW pehle se control me hai to app turant chalao, SW update peeche hoga.
@@ -62,7 +58,7 @@
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261223-sentinelpostreel1';
+        s.src = 'flutter_bootstrap.js?v=20261223-nexusbgsound1';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -70,11 +66,11 @@
         if (!('serviceWorker' in navigator)) { start(); return; }
         if (navigator.serviceWorker.controller) {
           start();
-          navigator.serviceWorker.register('viloa-sw.js?v=20261223-sentinelpostreel1')
+          navigator.serviceWorker.register('viloa-sw.js?v=20261223-nexusbgsound1')
             .then((r) => r.update()).catch(() => {});
           return;
         }
-        const reg = await navigator.serviceWorker.register('viloa-sw.js?v=20261223-sentinelpostreel1');
+        const reg = await navigator.serviceWorker.register('viloa-sw.js?v=20261223-nexusbgsound1');
         await navigator.serviceWorker.ready;
         if (!sessionStorage.getItem('viloa-sw')) {
           sessionStorage.setItem('viloa-sw', '1');
@@ -146,8 +142,56 @@
           }
         }
       } catch (_) {}
+      // Player ki asal khabar (infoDelivery): gaana awaaz ke
+      // saath chal raha ho to keep-alive use bilkul command
+      // nahi bhejegi. Pehle har 4 second me unMute + setVolume
+      // + playVideo + Dart _playCurrent jaata tha — wahi
+      // command-baarish background me gaana atka-atka kar
+      // chala rahi thi (user, 2026-12-23: "atak atak chal
+      // raha hai"). Khabar purani ho ya muted/paused ho tabhi
+      // awaaz wapas on bolo, warna chup raho.
+      var ytInfo = {};
+      window.addEventListener('message', function (e) {
+        if (!e.origin || e.origin.indexOf('youtube') < 0) return;
+        try {
+          var d = JSON.parse(e.data);
+          if (!d || !d.id) return;
+          var cur = ytInfo[d.id] || {};
+          if (d.event === 'onStateChange' && typeof d.info === 'number') {
+            cur.state = d.info;
+          } else if (d.info && typeof d.info === 'object') {
+            if (typeof d.info.playerState === 'number') {
+              cur.state = d.info.playerState;
+            }
+            if (typeof d.info.muted === 'boolean') {
+              cur.muted = d.info.muted;
+            }
+          } else return;
+          cur.at = Date.now();
+          ytInfo[d.id] = cur;
+        } catch (_) {}
+      });
+      function ytPlayingWithSound() {
+        var now = Date.now();
+        for (var id in ytInfo) {
+          var s = ytInfo[id];
+          if (s.state === 1 && s.muted === false &&
+              now - s.at < 12000) return true;
+        }
+        return false;
+      }
       function keepAlive() {
         if (!intendedPlaying) return;
+        // Awaaz ke saath chal raha hai: kuch mat bhejo, gaana
+        // smooth chalega. Sirf anchor zinda rakho.
+        if (ytPlayingWithSound()) {
+          var aa = makeAnchor();
+          if (aa && aa.paused) {
+            var pp = aa.play();
+            if (pp && pp.catch) pp.catch(function () {});
+          }
+          return;
+        }
         for (var i = 0; i < audioContexts.length; i++) {
           var ctx = audioContexts[i];
           if (ctx.state === 'suspended') {
@@ -165,16 +209,21 @@
           var src = frames[j].src || '';
           if (src.indexOf('youtube') < 0) continue;
           try {
-            // Background awaaz band bug (NEXUS, user 2026-12-23:
-            // "Song to chl rha h but aawaj bnd ho rhi"): sirf
-            // playVideo se video chalta tha, player muted pada
-            // rehta tha. intendedPlaying = awaaz ke saath
-            // playing, isliye unMute + volume + play teeno.
+            // Background awaaz band bug (user, 2026-12-23:
+            // "Song to chl rha h but aawaj bnd ho rhi"): pehle
+            // keep-alive sirf playVideo bolta tha. Page chhupte
+            // hi Chrome/YouTube player khud mute ho jata tha,
+            // video/notification chalta rehta tha lekin awaaz
+            // band. intendedPlaying tabhi true hota hai jab
+            // Dart ne awaaz ke saath playing bataya ho, isliye
+            // yahan unMute + poora volume + play teeno bolo.
+            // Official player hi hai, gaana nikaala nahi gaya.
             var w = frames[j].contentWindow;
             w.postMessage(
               '{"event":"command","func":"unMute","args":[]}', '*');
             w.postMessage(
-              '{"event":"command","func":"setVolume","args":[100]}', '*');
+              '{"event":"command","func":"setVolume","args":[100]}',
+              '*');
             w.postMessage(
               '{"event":"command","func":"playVideo","args":[]}', '*');
           } catch (_) {}
@@ -205,6 +254,12 @@
           v.setUint16(32, 2, true); v.setUint16(34, 16, true);
           wstr(36, 'data'); v.setUint32(40, n * 2, true);
           for (var i = 0; i < n; i++) {
+            // Amplitude pehle 24 thi (lagbhag -63dB): Chrome use
+            // "audible media" hi nahi manta tha, background me
+            // page ke timer/iframe suspend ho sakte the aur
+            // gaane ki awaaz band ho jati thi. 240 par bhi 50Hz
+            // phone speaker par sunai nahi dega, lekin browser
+            // ke liye media asal me bajta mana jayega.
             v.setInt16(44 + i * 2,
               Math.round(240 * Math.sin(2 * Math.PI * 50 * i / rate)), true);
           }
@@ -366,6 +421,8 @@
         if (!document.hidden) return;
         lastHiddenAt = Date.now();
         // Minimize/lock/dusri app: gaana band NAHI hoga.
+        // Chrome mute/pause chhupne ke kuch second baad bhi
+        // karta hai, isliye 5s/10s par bhi awaaz wapas on karo.
         keepAlive();
         setTimeout(keepAlive, 800);
         setTimeout(keepAlive, 2500);
