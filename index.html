@@ -62,7 +62,7 @@
     (async () => {
       const start = () => {
         const s = document.createElement('script');
-        s.src = 'flutter_bootstrap.js?v=20261223-tapcontrols1';
+        s.src = 'flutter_bootstrap.js?v=20261223-tapcontrols2';
         s.async = true;
         document.body.appendChild(s);
       };
@@ -84,6 +84,32 @@
         start();
       } catch (e) { start(); }
     })();
+  </script>
+  <script>
+    // Notification/media player me bhi aage-piche seek (user,
+    // 2026-12-23): direct-audio gaane par 10 second aage/piche.
+    if ('mediaSession' in navigator) {
+      const viloaAudio = () =>
+        [...document.querySelectorAll('audio')].find((a) => !a.paused) ||
+        document.querySelector('audio');
+      const viloaSeek = (d) => {
+        const a = viloaAudio();
+        if (a && isFinite(a.duration)) {
+          a.currentTime = Math.min(
+            Math.max(0, a.currentTime + d), a.duration);
+        }
+      };
+      try {
+        navigator.mediaSession.setActionHandler('seekbackward',
+          (e) => viloaSeek(-(e.seekOffset || 10)));
+        navigator.mediaSession.setActionHandler('seekforward',
+          (e) => viloaSeek(e.seekOffset || 10));
+        navigator.mediaSession.setActionHandler('seekto', (e) => {
+          const a = viloaAudio();
+          if (a && e.seekTime != null) a.currentTime = e.seekTime;
+        });
+      } catch (_) {}
+    }
   </script>
 </body>
 </html>
