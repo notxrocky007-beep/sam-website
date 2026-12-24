@@ -14,12 +14,12 @@ const RESOURCES = {"canvaskit/skwasm.worker.js": "89990e8c92bcb123999aa81f7e203b
 "canvaskit/canvaskit.js.symbols": "48c83a2ce573d9692e8d970e288d75f7",
 "canvaskit/skwasm.js": "694fda5704053957c2594de355805228",
 "flutter.js": "f393d3c16b631f36852323de8e583132",
-"flutter_bootstrap.js": "2048d1ad78df7148981c8bb47d7ae4c4",
-"version.json": "dd3d6c99c0678423ff09c9ef28028b46",
+"flutter_bootstrap.js": "00dd815e87efaafe54e5ba8965133769",
+"version.json": "c6e05c3a118c6ec924b333c4201f8a05",
 "assets/packages/cupertino_icons/assets/CupertinoIcons.ttf": "e986ebe42ef785b27164c36a9abc7818",
 "assets/packages/record_web/assets/js/record.worklet.js": "6d247986689d283b7e45ccdf7214c2ff",
 "assets/packages/record_web/assets/js/record.fixwebmduration.js": "1f0108ea80c8951ba702ced40cf8cdce",
-"assets/fonts/MaterialIcons-Regular.otf": "7cae30e350804b663fcced2e39544b43",
+"assets/fonts/MaterialIcons-Regular.otf": "3242c32dc6e283523d30e2b89a7ccf55",
 "assets/shaders/ink_sparkle.frag": "ecc85a2e95f5e9f53123dcaf8cb9b6ce",
 "assets/AssetManifest.json": "a6c0a9caeac5c8fbdc9b96dcbd592efb",
 "assets/AssetManifest.bin": "d6d96d41e2ab0f9307e332de567cd843",
@@ -33,12 +33,12 @@ const RESOURCES = {"canvaskit/skwasm.worker.js": "89990e8c92bcb123999aa81f7e203b
 "icons/icon.svg": "57723d16f2c4c18dd3672b475ba95501",
 "icons/viloa-logo.png": "42c0565c9873760fb326a18596272fe5",
 "icons/icon-maskable.svg": "a8d2fa897362354455dcc98e8a26d4cc",
-"main.dart.js": "47cbf3c7af8e247f66e27ef27adc0047",
+"main.dart.js": "b6edd69fbedf3ed8a4a3dacad4130b86",
 "favicon.png": "1988ddcfab605b7c0d6d0bd55e0dc81b",
 "manifest.json": "f3fa8e5bbee8a146c19f450048259a15",
 "viloa-sw.js": "4e9b61ec056afa46fdea769131ec2fef",
-"index.html": "9f26388889c0a9768846beb7752e86eb",
-"/": "9f26388889c0a9768846beb7752e86eb"};
+"index.html": "4647850d6123b985c1a0939b8c2bd3dc",
+"/": "4647850d6123b985c1a0939b8c2bd3dc"};
 // The application shell files that are downloaded before a service worker can
 // start.
 const CORE = ["main.dart.js",
